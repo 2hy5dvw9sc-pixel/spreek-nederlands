@@ -57,7 +57,7 @@ main{display:grid;gap:36px 48px;padding-block:24px 40px}
 #words{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:20px;font-weight:700}
 .good{color:var(--good)}.near{color:var(--near);text-decoration:underline dotted}.miss{color:var(--bad);text-decoration:line-through}
 #tips{margin:0;padding-left:20px}
-#fb,#tone{background:var(--tint);border-radius:14px;padding:18px;margin-top:10px;display:grid;gap:10px}
+#offer progress{width:100%;height:14px;accent-color:#ff7a1a}#offer button{background:var(--bg)}#fb,#tone,#offer{background:var(--tint);border-radius:14px;padding:18px;margin-top:10px;display:grid;gap:10px}
 #fb dl{margin:0}#fb dt{font-weight:700;margin-top:8px}#fb dd{margin:0}#pitch{width:100%;display:block}#toneL{margin:0;padding-left:20px}#fb button{background:var(--bg)}
 textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font-weight:400;resize:vertical}
 details{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -82,6 +82,7 @@ aside .word button{border-color:#1d0d00}
   <p id="voiceNote" class="dim" hidden></p>
   <button id="speak" type="button">Speak</button>
   <div id="live" role="status"></div>
+  <div id="offer" hidden><h3>Make Speak dependable on iPhone</h3><p id="offerP">Safari often stops listening after the first try. Download a speech model and your phone does the marking itself, with playback and melody every time. About 90 MB, once, so use Wi-Fi. Your voice stays on your phone.</p><progress id="bar" max="100" value="0" hidden></progress><button id="getDev" type="button">Download</button></div>
   <div id="result" hidden>
    <div class="row" style="gap:18px"><span id="mark"></span><div style="flex:1"><h3 id="verdict"></h3><p id="heard"></p></div></div>
    <div id="words" lang="nl"></div>
@@ -99,8 +100,9 @@ aside .word button{border-color:#1d0d00}
    <div id="browser" hidden style="margin-top:16px"><p>To use the Speak button and hear yourself back, copy this link and paste it into the address bar in Chrome or Safari.</p><div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="retry" type="button">Try the microphone again</button></div><p id="link" class="dim" style="overflow-wrap:anywhere;margin-top:8px"></p></div></details>
   <details><summary>Voice settings</summary>
    <div class="row"><label for="region">Accent</label><select id="region"><option value="nl-NL">Netherlands</option><option value="nl-BE">Belgium</option></select></div>
+   <div class="row" style="margin-top:10px" id="engRow"><label for="engine">Listening</label><select id="engine"><option value="web">Browser</option><option value="dev">On this device (90 MB download)</option></select></div>
    <label class="tick"><input type="checkbox" id="keep"> Record me so I can play it back</label>
-   <p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off and use “Check my melody” for playback and melody. Recordings stay on this page and disappear when you move on. Your browser's own speech service does the listening.</p></details>
+   <p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off and use “Check my melody” for playback and melody. Recordings stay on this page and disappear when you move on. “Browser” uses your browser's own speech service. “On this device” keeps your voice on your device.</p></details>
  </div>
  <div id="report" hidden style="margin-top:16px"><h2 id="repT"></h2><p id="repP" style="margin:8px 0"></p><ul id="repL" style="padding-left:20px"></ul><button id="repX" type="button">Back to practice</button></div>
 </section>
@@ -453,14 +455,14 @@ function keyboardMode(){blocked=true;$('live').after($('typed'));$('typed').open
 let actx=null;const ctx=()=>{try{actx??=new(window.AudioContext||window.webkitAudioContext)();actx.resume?.().catch(()=>{})}catch{}return actx};
 const freeAudio=()=>{const c=actx;actx=null;c?.close?.().catch(()=>{})};
 // quiet: called once the speaker has talked and then fallen silent (or after 20 s).
-async function record(alive,quiet){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return false;
+async function record(alive,quiet,got){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return false;
  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch{return false}
  if(!alive()){s.getTracks().forEach(t=>t.stop());return false}
  const parts=[],p=cur(),r=recorder=new MediaRecorder(s);let iv;r.ondataavailable=e=>e.data.size&&parts.push(e.data);
- r.onstop=()=>{clearInterval(iv);s.getTracks().forEach(t=>t.stop());if(parts.length&&!r.drop&&cur()===p){dropClip();const b=new Blob(parts,{type:r.mimeType});clip=URL.createObjectURL(b);$('play').hidden=!!p.sit;melody(b,p)}};
+ r.onstop=()=>{clearInterval(iv);s.getTracks().forEach(t=>t.stop());if(parts.length&&!r.drop&&cur()===p){dropClip();const b=new Blob(parts,{type:r.mimeType});clip=URL.createObjectURL(b);$('play').hidden=!!p.sit;if(got)got(b,p,r.mute);else melody(b,p)}};
  r.start();
  if(quiet&&actx){const an=actx.createAnalyser(),d=new Uint8Array(an.fftSize=1024);actx.createMediaStreamSource(s).connect(an);let floor=99,peak=0,talk=0,hush=0,t0=Date.now();
-  iv=setInterval(()=>{an.getByteTimeDomainData(d);let e=0;for(const x of d)e+=(x-128)**2;e=Math.sqrt(e/d.length);floor=Math.min(floor,e);peak=Math.max(peak,e);const loud=e>Math.max(1.5,floor*2,peak*.15);if(loud){talk+=60;hush=0}else hush+=60;if(talk>300&&hush>1300||Date.now()-t0>2e4){clearInterval(iv);quiet()}},60)}
+  iv=setInterval(()=>{an.getByteTimeDomainData(d);let e=0;for(const x of d)e+=(x-128)**2;e=Math.sqrt(e/d.length);floor=Math.min(floor,e);peak=Math.max(peak,e);const loud=e>Math.max(1.5,floor*2,peak*.15);r.mute=peak>0&&talk<180;if(loud){talk+=60;hush=0}else hush+=60;if(talk>300&&hush>1300||Date.now()-t0>2e4){clearInterval(iv);quiet()}},60)}
  return true}
 const stopRec=drop=>{if(recorder&&recorder.state!='inactive'){recorder.drop=drop;recorder.stop()}recorder=null};
 function stopAll(){hush();audio?.pause();const r=rec;rec=null;clearTimeout(r?.tm);clearTimeout(r?.dog);try{r?.abort()}catch{}stopRec(true);button(false)}
@@ -535,7 +537,7 @@ let eng=null,deaf=0,cueU=null;
 const idle=ms=>new Promise(ok=>{const t0=Date.now(),iv=setInterval(()=>{if(!eng||Date.now()-t0>ms){clearInterval(iv);ok(!eng)}},50)});
 const cue=()=>new Promise(ok=>{if(!synth)return ok();const u=cueU=new SpeechSynthesisUtterance('Jij bent aan de beurt');u.lang=S.region;const v=voices.find(v=>v.lang.replace('_','-')===S.region)||voices.find(v=>/^nl/i.test(v.lang));if(v)u.voice=v;
  const t=setTimeout(ok,4000);u.onend=u.onerror=()=>{clearTimeout(t);ok()};synth.speak(u)});
-function stuck(code){$('typed').open=true;$('live').textContent=(navigator.standalone?'Listening is unreliable from a Home Screen icon. Open the page in Safari instead. ':'')+(/service/.test(code)?'Safari’s speech service is off. Turn on Dictation in your iPhone’s Keyboard settings. ':/not-allowed/.test(code)?'Allow the microphone for this site in Safari’s website settings. ':'Safari has stopped listening, a known iPhone fault. Close Safari fully (swipe it away in the app switcher) and open the page again, or wait a minute or two. ')+'Your keyboard’s microphone, below, still works.'+(code?' (Code: '+code+')':'')}
+function stuck(code){if(inClaude)$('typed').open=true;$('live').textContent=(navigator.standalone?'Listening is unreliable from a Home Screen icon. Open the page in Safari instead. ':'')+(/service/.test(code)?'Safari’s speech service is off. Turn on Dictation in your iPhone’s Keyboard settings. ':/not-allowed/.test(code)?'Allow the microphone for this site in Safari’s website settings. ':'Safari has stopped listening, a known iPhone fault. Close Safari fully (swipe it away in the app switcher) and open the page again, or wait a minute or two. ')+(inClaude?'Your keyboard’s microphone, below, still works.':'The download below avoids this fault.')+(code?' (Code: '+code+')':'')}
 async function listenIOS(p){
  let res=[],interim='',err='';const s=rec={abort(){},halt:()=>finish()},live=()=>rec===s,wait=ms=>{clearTimeout(s.tm);s.tm=setTimeout(finish,ms)};
  const finish=()=>{clearTimeout(s.tm);if(!live())return;rec=null;button(false);
@@ -559,6 +561,37 @@ function deliver(p,res,interim,err){
   if(!top){$('live').textContent=err=='network'?'The speech service didn’t answer. Check your connection and try again.':err=='language-not-supported'?'This browser can’t recognise that accent. Try the other one in Voice settings.':'I didn’t hear anything. Try again, a little closer to the microphone.';return}
   if(p.sit)return situation(p,top);
   const c=[top,...(res.length==1&&!interim?res[0]:[])];mark(p,c.sort((a,b)=>grade(p.nl,b).mark-grade(p.nl,a).mark)[0])}
+/* ---- listening on this device: record, then Whisper (base, 8-bit) in a worker. Nothing is uploaded. ---- */
+const inClaude=!!window.claude?.use,flag=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{return null}};
+const WORKER=`import{pipeline,env}from'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;let asr;
+onmessage=async({data:d})=>{try{
+ if(d.load){asr=await pipeline('automatic-speech-recognition','Xenova/whisper-base',{quantized:true,progress_callback:p=>p.status=='progress'&&postMessage({file:p.file,loaded:p.loaded})});postMessage({warm:1});await asr(new Float32Array(16000),{language:'dutch',task:'transcribe',max_new_tokens:4});postMessage({ready:1})}
+ else{const o=await asr(d.pcm,{language:'dutch',task:'transcribe',max_new_tokens:120});postMessage({id:d.id,text:o.text})}
+}catch(e){postMessage({id:d.id,fail:String(e&&e.message||e)})}}`;
+let wk=null,devReady=false,jobs={},job=0;
+function offer(){$('offer').hidden=inClaude||!(wk&&!devReady||IOS&&!S.dev)}
+function devFail(m){wk?.terminate();wk=null;devReady=false;S.dev=false;local();flag('spreek1load',null);$('engine').value='web';$('bar').hidden=true;$('getDev').hidden=false;$('getDev').textContent='Try again';$('offerP').textContent='The speech model didn’t load. Check your connection and that your phone has space, then try again. ('+m.slice(0,120)+')';$('offer').hidden=false;for(const j of Object.values(jobs))j(null);jobs={}}
+function loadDev(){if(wk)return;S.dev=true;local();flag('spreek1load','1');$('engine').value='dev';$('bar').hidden=false;$('bar').value=0;$('getDev').hidden=true;$('offerP').textContent='Getting the speech model ready. Keep this page open.';
+ try{wk=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'})}catch(e){return devFail(String(e))}
+ const got={};wk.onerror=e=>devFail(e.message||'the worker stopped');
+ wk.onmessage=({data:d})=>{if(d.file){got[d.file]=d.loaded;const mb=Object.values(got).reduce((a,b)=>a+b,0)/1e6;$('bar').value=Math.min(98,mb/79*100);$('offerP').textContent=`Loading the speech model: ${mb.toFixed(0)} of about 79 MB. Keep this page open.`}
+  else if(d.warm)$('offerP').textContent='Almost there. Starting the speech model…';
+  else if(d.ready){devReady=true;flag('spreek1load',null);offer();$('live').textContent='Ready. Tap Speak.'}
+  else if(d.id&&jobs[d.id]){jobs[d.id](d.fail?null:d.text);delete jobs[d.id]}else if(d.fail)devFail(d.fail)};
+ wk.postMessage({load:1});offer()}
+async function pcm16(blob){const c=ctx(),b=await c.decodeAudioData(await blob.arrayBuffer()),o=new OfflineAudioContext(1,Math.ceil(b.duration*16000),16000),n=o.createBufferSource();n.buffer=b;n.connect(o.destination);n.start();return(await o.startRendering()).getChannelData(0)}
+async function listenDev(){if(!devReady){loadDev();$('live').textContent='The speech model is still loading. I’ll say when it’s ready.';return}
+ ctx();button(true);$('live').textContent='Starting the microphone…';const mine=jn,alive=()=>busy&&jn===mine;
+ const end=()=>{if(alive()){stopRec(false);button(false)}};
+ const ok=await record(alive,end,async(blob,p,mute)=>{button(false);const same=()=>jn===mine&&cur()===p;if(!same())return;
+  if(mute){$('live').textContent='I didn’t hear anything. Try again, a little closer to the microphone.';return}
+  $('live').textContent='Marking what you said…';let text=null;
+  try{const pcm=await pcm16(blob);if(pcm.length<4800)text='';else text=await new Promise(k=>{jobs[++job]=k;wk.postMessage({id:job,pcm},[pcm.buffer])})}catch{}
+  if(!same())return;if(text===null){$('live').textContent='That recording couldn’t be marked. Tap Speak to try again.';return}
+  deliver(p,[[text.replace(/\[.*?\]|\(.*?\)|\*.*?\*/g,' ').replace(/\s+/g,' ').trim()]],'','');if(same())melody(blob,p)});
+ if(ok){if(alive())$('live').textContent='Say it now. I stop by myself when you finish.'}
+ else if(alive()){button(false);$('live').textContent='The microphone didn’t start. Allow it for this site in your browser settings, then tap Speak again.'}}
 // A browser allows one recognition at a time: let the last one end before starting another.
 let last=null;
 const settled=()=>new Promise(ok=>{if(!last||last.over)return ok();const t=setTimeout(ok,800);last.addEventListener?.('end',()=>{clearTimeout(t);ok()},{once:true})});
@@ -567,7 +600,7 @@ function hiccup(again){if(!again){$('live').textContent='The microphone was busy
  button(false);$('live').textContent='The microphone stopped responding. Tap Speak again. If that fails, reload the page and check that no other app or call is using it.'}
 function listen(again=false){
  if(blocked){stopAll();$('typedText').value='';$('typedText').focus();$('typedText').scrollIntoView({block:'center'});return}
- stopAll();clearOut();dropClip();freeAudio();if(S.keep&&!IOS)ctx();
+ stopAll();clearOut();dropClip();freeAudio();if(S.dev&&!inClaude)return listenDev();if(S.keep&&!IOS)ctx();
  if(!SR&&!cur().sit)return recordOnly();
  if(!SR){keyboardMode();$('live').textContent='This browser can’t turn speech into text. Use your keyboard below.';return}
  if(IOS)return listenIOS(cur());
@@ -631,12 +664,15 @@ on('playMe',()=>{hush();mine()});on('compare',async()=>{const c=clip;await say(c
 on('wHear',()=>{stopAll();say(wordAt(0).w)});on('wSay',()=>{stopAll();special=wordAt(0);shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('ckGo',()=>{stopAll();special=null;S.sit=false;const a=[...P[S.l]];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}quiz={l:S.l,q:a.slice(0,8),i:0,m:[]};shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('repX',()=>{S.t=-1;S.i=0;list();card()});
-$('region').onchange=e=>{S.region=e.target.value;local()};$('keep').onchange=e=>{S.keep=e.target.checked;local()};
+$('region').onchange=e=>{S.region=e.target.value;local()};on('getDev',loadDev);$('engine').onchange=e=>{stopAll();if(e.target.value=='dev')loadDev();else{S.dev=false;local();wk?.terminate();wk=null;devReady=false;flag('spreek1load',null);offer()}};$('keep').onchange=e=>{S.keep=e.target.checked;local()};
 let today=dayOf();document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();else if(today!==dayOf()){today=dayOf();word();street()}});
 
 /* ---- start ---- */
 function start(d){$('link').textContent=location.href.split('#')[0];if(d?.v){if(d.q)quiz={l:d.q.l,q:d.q.q.map(id=>P[d.q.l].find(p=>p.id===id)).filter(Boolean),i:d.q.i,m:d.q.m};if(d.w)special=WORDS.find(w=>w.id===d.w)||null}
- $('region').value=S.region;if(IOS){S.keep=false;$('keep').disabled=true;$('keepNote').textContent='On iPhone, recording and marking can’t share the microphone. Use “Check my melody” to record and hear yourself. Your browser’s own speech service does the listening.'}$('keep').checked=S.keep;word();all();if(fails>1)keyboardMode();else if(!SR)$('typed').open=true;if(d?.text){$('typedText').value=d.text;$('typed').open=true}}
+ $('region').value=S.region;$('engRow').hidden=inClaude;
+ // A load that never finished probably ran the phone out of memory: don't loop.
+ if(S.dev&&!inClaude){if(flag('spreek1load'))devFail('it stopped part-way last time');else loadDev()}offer();
+ if(IOS){S.keep=false;$('keep').disabled=true;$('keepNote').textContent='With Safari’s own listening, recording and marking can’t share the microphone. Choose “On this device” above to have both, or use “Check my melody” to record and hear yourself. '}$('keep').checked=S.keep;word();all();if(fails>1)keyboardMode();else if(!SR)$('typed').open=true;if(d?.text){$('typedText').value=d.text;$('typed').open=true}}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:1,text:$('typedText').value,w:special?.id,q:quiz&&{l:quiz.l,q:quiz.q.map(p=>p.id),i:quiz.i,m:quiz.m}}));
 hot?.ready?hot.ready(start):start(hot?.data);

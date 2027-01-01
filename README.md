@@ -24,7 +24,8 @@ Then go to http://localhost:8000. The microphone needs `localhost` or an `https`
 
 - Speech recognition is the browser's own service, which may send audio to the browser's maker. Recordings stay in the page.
 - Progress is saved in the browser only.
-- On iPhone and iPad, a short spoken cue plays before each turn. It works around WebKit bug 321436, where Safari stops hearing after a session is cut short.
+- **On-device listening** (Voice settings, and offered on iPhone): records you, then runs Whisper base (8-bit, via transformers.js) in the browser. About 90 MB from jsDelivr and Hugging Face, cached after the first load. No audio is uploaded.
+- With the browser's own listening on iPhone and iPad, a short spoken cue plays before each turn. It works around WebKit bug 321436, where Safari stops hearing after a session is cut short.
 - Firefox can record and play back but can't mark speech.
 - Written feedback on situations works only when the page runs inside Claude. Elsewhere you compare with the example answer.
 - Marks show whether you were understood, not your accent. Phrases and pass marks are not official exam material.
