@@ -23,24 +23,27 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 </style></head><body>
 
 <style>
-header{background:var(--band);color:#fff;padding-top:20px;overflow:hidden}
+header{background:linear-gradient(var(--band) 90px,light-dark(#6fa6ea,#27499a));color:#fff;padding-top:20px;overflow:hidden}
 header .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 24px}
 h1{font-size:clamp(32px,6vw,48px)}
 #stats{font-weight:600}
-#street{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:760px;margin:18px auto 0;align-items:end}
+#street{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:720px;margin:18px auto 0;align-items:end}
 #street button{border:0;border-radius:0;padding:0;color:#fff;display:block;min-height:0}
 #street svg{display:block;width:100%;height:auto}
 #street button[aria-pressed=true]{background:none;color:#fff}
-.wall{fill:#6f98e4;transition:fill .2s}#street button:nth-child(even) .wall{fill:#8db0ee}
-#street [aria-pressed=true] .wall{fill:#fff!important}
-.pane{fill:#1d4bab}.pane.lit{fill:#ff7a1a}.door{fill:#0c2a70}.trim{fill:#dbe7ff}
+#street button{--w:#9c5a47;--v:#e8452c}#street button:nth-child(2){--w:#6e5c50;--v:#ffb51f}#street button:nth-child(3){--w:#a57c5a;--v:#12a07c}#street button:nth-child(4){--w:#5f5863;--v:#f0679a}#street button:nth-child(5){--w:#84564c;--v:#16a9c9}
+.wall{fill:var(--w);transition:fill .45s}#street [aria-pressed=true] .wall{fill:var(--v)}
+.trim{fill:#f7f3e8}.roof{fill:#3b3540}.glass,.pane{fill:#22345c}.pane.lit{fill:#ffd84a}.door{fill:#1d4d3a}.step{fill:#a9a6a0}.ink{fill:#241c1c}
+.plate{fill:#12307c;stroke:#fff;stroke-width:2;transition:fill .45s}#street [aria-pressed=true] .plate{fill:#c93a00}
+#quay{height:12px;background:repeating-linear-gradient(90deg,#8f877c 0 26px,#6f685f 26px 28px);border-top:4px solid #c9c2b5}
 #canal{background:#0a2560;margin-top:0;padding:12px 0 14px}
 #canal b{font:800 22px Gabarito,sans-serif;display:block}
 </style>
 <header>
  <div class="wrap"><div class="top"><h1>Spreek Nederlands</h1><div id="stats"></div></div>
  <div id="street" role="group" aria-label="Choose a level"></div></div>
- <div id="canal"><div class="wrap"><b id="lvName"></b><span id="lvInfo"></span></div></div>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="brick" width="10" height="6" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 3H10M2 0V3M7 3V6" stroke="#fff" stroke-opacity=".17" stroke-width=".6"/></pattern></defs></svg>
+ <div id="quay"></div><div id="canal"><div class="wrap"><b id="lvName"></b><span id="lvInfo"></span></div></div>
 </header>
 
 <style>
@@ -51,7 +54,8 @@ main{display:grid;gap:36px 48px;padding-block:24px 40px}
 #en{font-size:18px}
 #speak{background:var(--hot);border-color:var(--hot);color:#1d0d00;font-size:20px;font-weight:700;min-height:60px;width:100%;margin-top:18px}
 #speak.on{background:#b3261e;border-color:#b3261e;color:#fff}
-#live{min-height:26px;margin-top:10px}
+#speak.wait{background:var(--tint);border-color:var(--line);color:var(--dim)}
+#live{min-height:26px;margin-top:10px}#live.now{font:800 26px/1.2 Gabarito,sans-serif}
 #result{background:var(--tint);border-radius:14px;padding:18px;margin-top:8px;display:grid;gap:12px}
 #mark{font:800 60px/1 Gabarito,sans-serif}
 #words{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:20px;font-weight:700}
@@ -59,7 +63,6 @@ main{display:grid;gap:36px 48px;padding-block:24px 40px}
 #tips{margin:0;padding-left:20px}
 #offer progress{width:100%;height:14px;accent-color:#ff7a1a}#offer button{background:var(--bg)}#fb,#tone,#offer{background:var(--tint);border-radius:14px;padding:18px;margin-top:10px;display:grid;gap:10px}
 #fb dl{margin:0}#fb dt{font-weight:700;margin-top:8px}#fb dd{margin:0}#pitch{width:100%;display:block}#toneL{margin:0;padding-left:20px}#fb button{background:var(--bg)}
-textarea{width:100%;min-height:76px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font-weight:400;resize:vertical}
 details{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 summary::before{content:"+";width:22px;font-size:20px}details[open] summary::before{content:"\2212"}
 select{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px}
@@ -93,11 +96,7 @@ aside .word button{border-color:#1d0d00}
    <dl id="fbOut"></dl><div class="row" id="fbMore"><button id="fbHear" type="button">Hear the better version</button><button id="fbSay" type="button">Practise saying it</button></div></div>
   <div id="tone" hidden><h3>Your melody</h3><svg id="pitch" height="110" role="img" aria-label="Your pitch over time"></svg><ul id="toneL"></ul></div>
   <div class="row" style="margin-top:16px;justify-content:space-between"><button id="prev" type="button">Previous</button><button id="next" type="button">Next phrase</button></div>
-  <details id="typed"><summary>Use my keyboard instead</summary>
-   <p>Tap the box, switch your phone keyboard to Dutch, press its microphone key and say the phrase. Or type it.</p>
-   <textarea id="typedText" lang="nl" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="What you said" style="margin:10px 0"></textarea>
-   <button id="check" type="button">Mark it</button>
-   <div id="browser" hidden style="margin-top:16px"><p>To use the Speak button and hear yourself back, copy this link and paste it into the address bar in Chrome or Safari.</p><div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="retry" type="button">Try the microphone again</button></div><p id="link" class="dim" style="overflow-wrap:anywhere;margin-top:8px"></p></div></details>
+  <div id="browser" hidden style="margin-top:16px"><p id="blockP"></p><div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="retry" type="button">Try the microphone again</button></div><p id="link" class="dim" style="overflow-wrap:anywhere;margin-top:8px"></p></div>
   <details><summary>Voice settings</summary>
    <div class="row"><label for="region">Accent</label><select id="region"><option value="nl-NL">Netherlands</option><option value="nl-BE">Belgium</option></select></div>
    <div class="row" style="margin-top:10px" id="engRow"><label for="engine">Listening</label><select id="engine"><option value="web">Browser</option><option value="dev">On this device (90 MB)</option><option value="hq">On this device, best (260 MB)</option></select></div>
@@ -404,11 +403,26 @@ const cur=()=>special||(quiz?quiz.q[quiz.i]:S.sit?SIT[S.l][S.si]:(pool()[S.i]||p
 const fm=m=>m.toFixed(1);
 
 /* ---- drawing ---- */
-const GABLE=['M8 62V50H20V38H32V26H42V14H58V26H68V38H80V50H92V62Z','M4 62Q28 60 30 40V22L50 8L70 22V40Q72 60 96 62Z','M4 62Q10 44 26 38Q30 12 50 10Q70 12 74 38Q90 44 96 62Z','M4 62L44 18V8H56V18L96 62Z','M4 62V34H0V26H100V34H96V62Z'];
+// Five real gable types: step, neck, bell, spout and cornice. G = [outline, trim and ornament].
+const box=(x,y,w,h,c,q='')=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" ${q}/>`;
+const hoist=y=>`<path d="M60 ${y}V${y+9}q0 3 3 3t3-3" fill="none" stroke="#241c1c" stroke-width="1.6"/>`+box(57,y-4,6,5,'ink');
+const attic=(y,h=20)=>box(49,y-2,22,h+4,'trim')+box(51,y,18,h,'glass')+box(59.2,y,1.6,h,'trim')+box(51,y+h/2-1,18,1.6,'trim');
+const G=[
+['M4 94V76H18V60H32V44H46V26H74V44H88V60H102V76H116V94Z',[[2,73,18],[16,57,18],[30,41,18],[44,23,32],[72,41,18],[86,57,18],[100,73,18]].map(([x,y,w])=>box(x,y,w,4,'trim')).join('')+box(56,12,8,12,'trim')+'<circle class="trim" cx="60" cy="11" r="4"/>'+hoist(40)+attic(58)],
+['M4 94V88H33V36H87V88H116V94Z','<path class="trim" d="M33 42C33 54 27 58 21 62C13 67 9 76 8 88H33ZM87 42C87 54 93 58 99 62C107 67 111 76 112 88H87ZM30 37Q60 4 90 37Z"/><circle class="wall" cx="60" cy="28" r="4.5"/><path d="M26 82q-8-1-7-8t7-4M94 82q8-1 7-8t-7-4" fill="none" stroke="#8d8878" stroke-width="1.8"/>'+box(30,35,60,4,'trim')+hoist(47)+attic(62)],
+['M4 94V89C22 86 31 72 33 50C35 29 45 20 60 20C75 20 85 29 87 50C89 72 98 86 116 89V94Z','<path d="M5 89C22 86 31 72 33 50C35 29 45 20 60 20C75 20 85 29 87 50C89 72 98 86 115 89" fill="none" stroke="#f7f3e8" stroke-width="4.5"/><path class="trim" d="M46 23Q48 12 60 7Q72 12 74 23Q60 15 46 23Z"/>'+hoist(38)+attic(56)],
+['M4 94L46 34V20H74V34L116 94Z','<path d="M4 93L46 34M74 34L116 93" stroke="#f7f3e8" stroke-width="4.5" stroke-linecap="round"/>'+box(42,15,36,6,'trim')+hoist(32)+box(47,50,26,32,'trim')+box(49,52,22,28,'door')+box(59.3,52,1.4,28,'trim')],
+['M4 94V46H116V94Z','<path class="roof" d="M9 38L22 12H98L111 38Z"/>'+box(44,11,32,26,'trim')+'<path class="trim" d="M41 12L60 1L79 12Z"/>'+box(48,15,24,20,'glass')+box(59.2,15,1.6,20,'trim')+box(0,36,120,5,'trim')+box(3,41,114,7,'trim')+[10,27,44,61,78,95].map(x=>box(x,48,5,8,'trim')).join('')+[24,60,96].map(x=>`<ellipse class="trim" cx="${x}" cy="74" rx="10" ry="8"/><ellipse class="glass" cx="${x}" cy="74" rx="7" ry="5.5"/>`).join('')]];
+// Six sash windows of four panes: one pane per phrase.
+const sash=(w,a)=>{const x=13+w%3*34,y=103+(w/3|0)*45;return box(x-2.5,y-5,31,4,'trim')+box(x-1,y-1,28,34,'trim')+[0,1,2,3].map(k=>box(x+1+k%2*13,y+1+(k>>1)*16,11,14,'pane'+(a[w*4+k]?' lit':''))).join('')+box(x-3,y+33,32,3,'trim')};
+function house(l,a){return`<svg viewBox="0 0 120 262" aria-hidden="true"><path class="wall" d="${G[l][0]}"/>${box(4,93,112,169,'wall')}<path fill="url(#brick)" d="${G[l][0]}"/><rect fill="url(#brick)" x="4" y="93" width="112" height="169"/><rect x="108" y="93" width="8" height="169" fill="#000" opacity=".14"/>${G[l][1]}${box(4,92,112,3,'trim')}${[0,1,2,3,4,5].map(w=>sash(w,a)).join('')}${box(4,190,112,4,'trim')}${box(12,199,30,54,'trim')}${box(15,202,24,10,'glass')}<path d="M27 202V212M15 212L27 202L39 212" stroke="#f7f3e8" stroke-width="1.3" fill="none"/>${box(15,214,24,39,'door')}${box(18,218,18,13,'ink','opacity=".25"')}${box(18,234,18,14,'ink','opacity=".25"')}<circle cx="36" cy="233" r="1.5" fill="#ffd84a"/>${box(9,253,36,4,'step')}${box(6,257,42,5,'step')}<rect class="plate" x="51" y="200" width="59" height="34" rx="4"/><text x="80.5" y="227" text-anchor="middle" fill="#fff" font-family="Gabarito,sans-serif" font-weight="800" font-size="29">${LV[l].k}</text>${box(53,246,55,9,'door')}${[57,66,75,84,93,102].map((x,i)=>`<circle cx="${x}" cy="${i%2?242:244}" r="4.6" fill="${['#ff5d5d','#ffd84a','#ff9ac2'][i%3]}"/>`).join('')}</svg>`}
 function street(){
- $('street').innerHTML=LV.map((v,l)=>{const a=P[l].map(done),c=a.filter(Boolean).length;
-  return`<button type="button" data-l="${l}" aria-pressed="${l==S.l}" aria-label="${v.k} ${v.n}, ${c} of ${a.length} mastered"><svg viewBox="0 0 100 232" aria-hidden="true"><path class="wall" d="${GABLE[l]}"/><rect class="wall" x="4" y="61" width="92" height="171"/><rect class="trim" x="4" y="60" width="92" height="3"/>${a.map((d,i)=>`<rect class="pane${d?' lit':''}" x="${12+i%4*20}" y="${70+(i/4|0)*19}" width="16" height="14" rx="1.5"/>`).join('')}<rect class="door" x="22" y="188" width="56" height="44" rx="3"/><text x="50" y="220" text-anchor="middle" fill="#fff" font-family="Gabarito,sans-serif" font-weight="800" font-size="29">${v.k}</text></svg></button>`}).join('');
- const v=LV[S.l];$('lvName').textContent=v.k+' '+v.n;$('lvInfo').textContent=v.q+'. Each window is a phrase; '+fm(v.p)+' or higher lights it.';
+ const box5=$('street');
+ LV.forEach((v,l)=>{const a=P[l].map(done),c=a.filter(Boolean).length;let b=box5.children[l];
+  if(!b){b=document.createElement('button');b.type='button';b.dataset.l=l;b.innerHTML=house(l,a);box5.append(b)}
+  else b.querySelectorAll('.pane').forEach((e,i)=>e.classList.toggle('lit',a[i]));
+  b.setAttribute('aria-pressed',l==S.l);b.setAttribute('aria-label',`${v.k} ${v.n}, ${c} of ${a.length} mastered`)});
+ const v=LV[S.l];$('lvName').textContent=v.k+' '+v.n;$('lvInfo').textContent=v.q+'. Each window pane is a phrase; '+fm(v.p)+' or higher lights it.';
  let st=0,d=new Date();if(!S.days.includes(dayOf(d)))d.setDate(d.getDate()-1);while(S.days.includes(dayOf(d))){st++;d.setDate(d.getDate()-1)}
  const m=P.flat().filter(done).length;$('stats').textContent=`${m} of ${P.flat().length} mastered, ${st}-day streak`}
 function list(){const names=[...new Set(P[S.l].map(p=>p.t))];
@@ -419,7 +433,7 @@ function list(){const names=[...new Set(P[S.l].map(p=>p.t))];
  $('ckP').textContent='Eight random phrases, one try each. Average '+fm(LV[S.l].p)+' or more to pass.'+(b?' Your best: '+fm(b)+'.':'')}
 function card(){
  const p=cur();clearOut();$('live').textContent='';const sit=!!p?.sit;
- $('xPh').setAttribute('aria-pressed',!S.sit);$('xSit').setAttribute('aria-pressed',!!S.sit);$('themes').hidden=!!S.sit;$('modes').hidden=sit;$('typedText').value='';dropClip();
+ $('xPh').setAttribute('aria-pressed',!S.sit);$('xSit').setAttribute('aria-pressed',!!S.sit);$('themes').hidden=!!S.sit;$('modes').hidden=sit;dropClip();
  $('card').hidden=!p;if(!p){$('report').hidden=false;$('repT').textContent='Every window is lit';$('repP').textContent='You have mastered all '+LV[S.l].k+' phrases. Try the level check or the next house.';$('repL').innerHTML='';return}
  const n=pool().length;$('report').hidden=true;
  $('count').textContent=special?special.label||'Word of the day':sit?`${p.t}, ${S.si+1} of 6`+(S.best[p.id]?`. Best: ${fm(S.best[p.id])}`:''):quiz?`Check: ${quiz.i+1} of ${quiz.q.length}`:`${p.t}, ${Math.min(S.i,n-1)+1} of ${n}`;
@@ -449,9 +463,11 @@ function hush(){if(synth?.speaking||synth?.pending)synth.cancel();if(ttsCap?.act
 /* ---- listening and recording ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let audio=null,recorder=null,endMic=()=>{};
 function dropClip(){audio?.pause();audio=null;if(clip)URL.revokeObjectURL(clip);clip=null;$('play').hidden=true}
-function button(on){busy=on;$('speak').classList.toggle('on',on);$('speak').textContent=on?'Stop':blocked?'Speak with my keyboard':'Speak'}
-// Where the microphone is blocked, as in the Claude app, the keyboard's own dictation takes its place.
-function keyboardMode(){blocked=true;$('live').after($('typed'));$('typed').open=true;$('browser').hidden=false;$('melody').hidden=true;button(false)}
+// Three states: Speak, then Wait… while the microphone starts, then Stop once it is really hearing.
+let hearing=false;
+function button(on,live=false){busy=on;hearing=on&&live;const b=$('speak');b.classList.toggle('on',hearing);b.classList.toggle('wait',on&&!live);$('live').classList.toggle('now',hearing);b.textContent=hearing?'Stop':on?'Wait…':'Speak'}
+function speakNow(){if(hearing)return;button(true,true);$('live').textContent='Speak now'}
+function micBlocked(why){blocked=true;$('browser').hidden=false;$('melody').hidden=true;button(false);$('live').textContent=why||'The microphone is blocked here.'}
 let actx=null;const ctx=()=>{try{actx??=new(window.AudioContext||window.webkitAudioContext)();actx.resume?.().catch(()=>{})}catch{}return actx};
 const freeAudio=()=>{const c=actx;actx=null;c?.close?.().catch(()=>{})};
 // quiet: called once the speaker has talked and then fallen silent (or after 20 s).
@@ -461,15 +477,16 @@ async function record(alive,quiet,got){if(!navigator.mediaDevices?.getUserMedia|
  const parts=[],p=cur(),r=recorder=new MediaRecorder(s);let iv;r.ondataavailable=e=>e.data.size&&parts.push(e.data);
  r.onstop=()=>{clearInterval(iv);s.getTracks().forEach(t=>t.stop());if(parts.length&&!r.drop&&cur()===p){dropClip();const b=new Blob(parts,{type:r.mimeType});clip=URL.createObjectURL(b);$('play').hidden=!!p.sit;if(got)got(b,p,r.mute);else melody(b,p)}};
  r.start();
- if(quiet&&actx){const an=actx.createAnalyser(),d=new Uint8Array(an.fftSize=1024);actx.createMediaStreamSource(s).connect(an);let floor=99,peak=0,talk=0,hush=0,t0=Date.now();
-  iv=setInterval(()=>{an.getByteTimeDomainData(d);let e=0;for(const x of d)e+=(x-128)**2;e=Math.sqrt(e/d.length);floor=Math.min(floor,e);peak=Math.max(peak,e);const loud=e>Math.max(1.5,floor*2,peak*.15);r.mute=peak>0&&talk<180;if(loud){talk+=60;hush=0}else hush+=60;if(talk>300&&hush>1300||Date.now()-t0>2e4){clearInterval(iv);quiet()}},60)}
+ if(quiet&&actx){const an=actx.createAnalyser(),d=new Uint8Array(an.fftSize=1024),fl=new Float32Array(1024);actx.createMediaStreamSource(s).connect(an);let floor=99,peak=0,talk=0,hush=0,t0=Date.now();
+  iv=setInterval(()=>{an.getByteTimeDomainData(d);if(!r.live){an.getFloatTimeDomainData(fl);if(fl.some(x=>x!==0)||Date.now()-t0>800){r.live=true;t0=Date.now();r.go?.()}return}let e=0;for(const x of d)e+=(x-128)**2;e=Math.sqrt(e/d.length);floor=Math.min(floor,e);peak=Math.max(peak,e);const loud=e>Math.max(2,Math.min(floor*2,peak*.35),peak*.12);r.mute=peak>0&&talk<180;if(loud){talk+=60;hush=0}else hush+=60;if(talk>300&&hush>1300||Date.now()-t0>2e4){clearInterval(iv);quiet()}},60);if(!r.live)await new Promise(k=>{r.go=k;r.addEventListener('stop',k,{once:true})});return alive()&&r.state==='recording'}
  return true}
 const stopRec=drop=>{if(recorder&&recorder.state!='inactive'){recorder.drop=drop;recorder.stop()}recorder=null};
 function stopAll(){hush();audio?.pause();const r=rec;rec=null;clearTimeout(r?.tm);clearTimeout(r?.dog);try{r?.abort()}catch{}stopRec(true);button(false)}
-function noMic(){setFails(fails+1);keyboardMode();$('live').textContent='The microphone is blocked here. Use the one on your keyboard instead.'}
-async function recordOnly(){ctx();clearOut();dropClip();button(true);$('live').textContent='Say the phrase. I stop by myself when you finish.';
+function noMic(){setFails(fails+1);micBlocked()}
+async function recordOnly(){ctx();clearOut();dropClip();button(true);$('live').textContent='Wait for “Speak now”…';
  const end=()=>{if(busy&&!rec){stopRec(false);button(false);$('live').textContent=''}};
  if(!await record(()=>busy&&!rec,end)){if(busy&&!rec){button(false);if(!SR)noMic();else $('live').textContent='Recording isn’t available yet. If you were just asked, allow the microphone and tap again. Some apps block it, so use Chrome or Safari for this.'}return}
+ if(busy&&!rec)speakNow();
  clearMark();$('verdict').textContent='Recorded';$('heard').textContent='Compare yourself with the Dutch voice.';$('result').hidden=false}
 
 /* ---- melody ---- */
@@ -537,7 +554,7 @@ let eng=null,deaf=0,cueU=null;
 const idle=ms=>new Promise(ok=>{const t0=Date.now(),iv=setInterval(()=>{if(!eng||Date.now()-t0>ms){clearInterval(iv);ok(!eng)}},50)});
 const cue=()=>new Promise(ok=>{if(!synth)return ok();const u=cueU=new SpeechSynthesisUtterance('Jij bent aan de beurt');u.lang=S.region;const v=voices.find(v=>v.lang.replace('_','-')===S.region)||voices.find(v=>/^nl/i.test(v.lang));if(v)u.voice=v;
  const t=setTimeout(ok,4000);u.onend=u.onerror=()=>{clearTimeout(t);ok()};synth.speak(u)});
-function stuck(code){if(inClaude)$('typed').open=true;$('live').textContent=(navigator.standalone?'Listening is unreliable from a Home Screen icon. Open the page in Safari instead. ':'')+(/service/.test(code)?'Safari’s speech service is off. Turn on Dictation in your iPhone’s Keyboard settings. ':/not-allowed/.test(code)?'Allow the microphone for this site in Safari’s website settings. ':'Safari has stopped listening, a known iPhone fault. Close Safari fully (swipe it away in the app switcher) and open the page again, or wait a minute or two. ')+(inClaude?'Your keyboard’s microphone, below, still works.':'The download below avoids this fault.')+(code?' (Code: '+code+')':'')}
+function stuck(code){$('live').textContent=(navigator.standalone?'Listening is unreliable from a Home Screen icon. Open the page in Safari instead. ':'')+(/service/.test(code)?'Safari’s speech service is off. Turn on Dictation in your iPhone’s Keyboard settings. ':/not-allowed/.test(code)?'Allow the microphone for this site in Safari’s website settings. ':'Safari has stopped listening, a known iPhone fault. Close Safari fully (swipe it away in the app switcher) and open the page again, or wait a minute or two. ')+'The download below avoids this fault.'+(code?' (Code: '+code+')':'')}
 async function listenIOS(p){
  let res=[],interim='',err='';const s=rec={abort(){},halt:()=>finish()},live=()=>rec===s,wait=ms=>{clearTimeout(s.tm);s.tm=setTimeout(finish,ms)};
  const finish=()=>{clearTimeout(s.tm);if(!live())return;rec=null;button(false);
@@ -546,10 +563,10 @@ async function listenIOS(p){
   if(err&&err!='no-speech'&&err!='network'||++deaf>1)return stuck(err=='no-speech'?'':err);deliver(p,res,interim,err)};
  button(true);
  if(eng){$('live').textContent='One moment, finishing the last one…';if(!await idle(9000)){if(live()){rec=null;button(false);stuck('')}return}if(!live())return}
- $('live').textContent='Wait for the voice, then speak.';await cue();if(!live())return;
+ $('live').textContent='Wait for “Speak now”…';await cue();if(!live())return;
  const r=eng=new SR();r.lang=S.region;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
  setTimeout(()=>{if(eng===r)eng=null},25000);
- r.onstart=()=>{if(live())$('live').textContent='Now say it. I stop by myself when you finish.'};
+ r.onstart=()=>{setTimeout(()=>live()&&speakNow(),500)};r.onaudiostart=()=>live()&&speakNow();
  r.onresult=e=>{if(!live())return;res=[];interim='';for(const x of e.results)x.isFinal?res.push([...x].map(a=>a.transcript)):interim+=x[0].transcript;
   const now=(res.map(x=>x[0]).join(' ')+' '+interim).trim();$('live').textContent=now;
   wait(!p.sit&&grade(p.nl,now).mark>=9.9?350:p.sit?2800:2200)};
@@ -592,7 +609,7 @@ async function pcm16(blob){const c=ctx(),b=await c.decodeAudioData(await blob.ar
 // Cut-offs measured on native Dutch recordings: see README.
 function fitGrade(nl,ps){const good=S.hq?.1:.05,c=ps.map(x=>x>=good?1:x>=good/5?.6:0),w=nl.split(/\s+/).flatMap((d,i)=>norm(d).map(()=>c[i]??0));return{mark:Math.round((1+9*w.reduce((a,b)=>a+b,0)/Math.max(1,w.length))*10)/10,w}}
 async function listenDev(){if(!devReady){loadDev();$('live').textContent='The speech model is still loading. I’ll say when it’s ready.';return}
- ctx();button(true);$('live').textContent='Starting the microphone…';const mine=jn,alive=()=>busy&&jn===mine;
+ ctx();button(true);$('live').textContent='Wait for “Speak now”…';const mine=jn,alive=()=>busy&&jn===mine;
  const end=()=>{if(alive()){stopRec(false);button(false)}};
  const ok=await record(alive,end,async(blob,p,mute)=>{button(false);const same=()=>jn===mine&&cur()===p;if(!same())return;
   if(mute){$('live').textContent='I didn’t hear anything. Try again, a little closer to the microphone.';return}
@@ -601,7 +618,7 @@ async function listenDev(){if(!devReady){loadDev();$('live').textContent='The sp
   if(!same())return;if(Array.isArray(text)){mark(p,'',fitGrade(p.nl,text));melody(blob,p);return}
   if(text===null){$('live').textContent='That recording couldn’t be marked. Tap Speak to try again.';return}
   deliver(p,[[text.replace(/\[.*?\]|\(.*?\)|\*.*?\*/g,' ').replace(/\s+/g,' ').trim()]],'','');if(same()){melody(blob,p);if(p.sit&&!S.hq)$('live').textContent='Misheard? For Situations, choose “On this device, best” in Voice settings.'}});
- if(ok){if(alive())$('live').textContent='Say it now. I stop by myself when you finish.'}
+ if(ok){if(alive())speakNow()}
  else if(alive()){button(false);$('live').textContent='The microphone didn’t start. Allow it for this site in your browser settings, then tap Speak again.'}}
 // A browser allows one recognition at a time: let the last one end before starting another.
 let last=null;
@@ -610,26 +627,26 @@ const settled=()=>new Promise(ok=>{if(!last||last.over)return ok();const t=setTi
 function hiccup(again){if(!again){$('live').textContent='The microphone was busy. Trying again…';const p=cur();button(true);setTimeout(()=>{if(busy&&!rec&&cur()===p)listen(true)},700);return}
  button(false);$('live').textContent='The microphone stopped responding. Tap Speak again. If that fails, reload the page and check that no other app or call is using it.'}
 function listen(again=false){
- if(blocked){stopAll();$('typedText').value='';$('typedText').focus();$('typedText').scrollIntoView({block:'center'});return}
+ if(blocked){stopAll();return micBlocked()}
  stopAll();clearOut();dropClip();freeAudio();if(S.dev&&!inClaude)return listenDev();if(S.keep&&!IOS)ctx();
  if(!SR&&!cur().sit)return recordOnly();
- if(!SR){keyboardMode();$('live').textContent='This browser can’t turn speech into text. Use your keyboard below.';return}
+ if(!SR){$('live').textContent='This browser can’t turn speech into text by itself. Choose “On this device” in Voice settings.';return}
  if(IOS)return listenIOS(cur());
  const p=cur(),prev=last,before=settled(),r=rec=new SR();last=r;r.over=false;r.addEventListener?.('end',()=>{r.over=true});let res=[],interim='',err='',t0=0;
  // stop() can be slow or silent on phones, so finish ourselves if no end event follows.
  const halt=()=>{if(!live())return;try{r.stop()}catch{}clearTimeout(r.tm);r.tm=setTimeout(finish,1500)},wait=ms=>{clearTimeout(r.tm);r.tm=setTimeout(halt,ms)};r.halt=halt;
  r.lang=S.region;r.interimResults=true;r.maxAlternatives=5;r.continuous=!touch;
  const live=()=>rec===r;
- r.onstart=()=>{if(!live())return;setFails(0);clearTimeout(r.dog);worked=true;try{localStorage.setItem('spreek1ok','1')}catch{}$('live').textContent='Listening. I stop by myself when you finish.';wait(9000);if(S.keep)record(()=>rec===r&&busy)};
+ r.onstart=()=>{if(!live())return;setFails(0);clearTimeout(r.dog);worked=true;try{localStorage.setItem('spreek1ok','1')}catch{}setTimeout(()=>live()&&speakNow(),500);wait(9000);if(S.keep)record(()=>rec===r&&busy)};
  r.onresult=e=>{if(!live())return;res=[];interim='';for(const x of e.results)x.isFinal?res.push([...x].map(a=>a.transcript)):interim+=x[0].transcript;
   const now=(res.map(x=>x[0]).join(' ')+' '+interim).trim();$('live').textContent=now;
   // Every word heard: stop almost at once. Otherwise stop after a short silence.
   if(!p.sit&&grade(p.nl,now).mark>=9.9){clearTimeout(r.tm);r.tm=setTimeout(finish,350)}else wait(p.sit?2600:(p.l??S.l)>2?2400:1900)};
- r.onerror=e=>{err=e.error};
+ r.onaudiostart=()=>live()&&speakNow();r.onerror=e=>{err=e.error};
  const finish=()=>{clearTimeout(r.tm);clearTimeout(r.dog);if(!live())return;rec=null;try{r.abort()}catch{}stopRec(false);button(false);
   if(/not-allowed|audio-capture|aborted/.test(err)&&!res.length&&!interim)return worked?hiccup(again):noMic();
   deliver(p,res,interim,err)};r.onend=finish;
- button(true);$('live').textContent='Starting the microphone. The first time, allow it when asked.';
+ button(true);$('live').textContent='Wait for “Speak now”. The first time, allow the microphone when asked.';
  const go=()=>{if(!live())return;try{r.start()}catch{rec=null;r.over=true;button(false);return worked?hiccup(again):noMic()}
   if(worked)r.dog=setTimeout(()=>{if(!live())return;rec=null;try{r.abort()}catch{}hiccup(again)},5000)};
  // Start inside the tap whenever the microphone is free; some browsers insist on it.
@@ -660,14 +677,9 @@ on('mRead',()=>{S.mem=false;local();stopAll();shown=false;card()});on('mMem',()=
 on('reveal',()=>{const p=cur();if(p.sit&&shown){stopAll();say(p.ex)}shown=true;hideShow()});
 const ex=v=>{stopAll();quiz=special=null;S.sit=v;S.i=0;shown=false;local();card();list()};on('xPh',()=>ex(false));on('xSit',()=>ex(true));
 on('melody',()=>{stopAll();recordOnly()});on('fbGo',()=>feedback(cur()));on('fbHear',()=>{stopAll();say(better.nl)});on('fbSay',()=>{stopAll();special=better;shown=false;card();$('card').scrollIntoView({block:'start'})});
-// Keyboard dictation: mark by itself once every word is there, or after a pause in a full-length answer.
-let kt;$('typedText').addEventListener('input',()=>{clearTimeout(kt);const p=cur(),v=$('typedText').value.trim();if(!v||!p||p.sit)return;const full=grade(p.nl,v).mark>=9.9;
- if(full||norm(v).length>=norm(p.nl).length)kt=setTimeout(()=>{if(cur()===p&&$('typedText').value.trim()===v)$('check').click()},full?500:2200)});
 on('listen',()=>{stopAll();say(cur().nl)});on('slow',()=>{stopAll();say(cur().nl,.5)});
-on('speak',()=>{if(!busy)return listen();if(!rec&&!recorder){button(false);$('live').textContent='';return}if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
+on('speak',()=>{if(!busy)return listen();if(!hearing){stopAll();jn++;$('live').textContent='';return}if(!rec&&!recorder){button(false);$('live').textContent='';return}if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
 on('next',()=>move(1));on('prev',()=>move(special?0:-1));
-on('check',()=>{const v=$('typedText').value.trim();clearTimeout(kt);if(v){stopAll();clearOut();dropClip();$('typedText').blur();if(cur().sit){situation(cur(),v,true);$('fb').scrollIntoView({block:'center'});return}mark(cur(),v);$('result').scrollIntoView({block:'center'})}else $('typedText').focus()});
-$('typedText').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();$('check').click()}});
 on('copy',()=>{navigator.clipboard.writeText($('link').textContent).then(()=>{$('copy').textContent='Copied'},()=>{$('copy').textContent='Press and hold the link to copy'})});
 on('retry',()=>{blocked=false;setFails(0);$('browser').hidden=true;listen()});
 const mine=()=>{audio?.pause();audio=new Audio(clip);audio.play().catch(()=>{$('live').textContent='The recording couldn’t be played here.'})};
@@ -683,9 +695,9 @@ function start(d){$('link').textContent=location.href.split('#')[0];if(d?.v){if(
  $('region').value=S.region;$('engRow').hidden=inClaude;
  // A load that never finished probably ran the phone out of memory: don't loop.
  if(S.dev&&!inClaude){if(flag('spreek1load'))devFail('it stopped part-way last time');else loadDev()}offer();
- if(IOS){S.keep=false;$('keep').disabled=true;$('keepNote').textContent='With Safari’s own listening, recording and marking can’t share the microphone. Choose “On this device” above to have both, or use “Check my melody” to record and hear yourself. '}$('keep').checked=S.keep;word();all();if(fails>1)keyboardMode();else if(!SR)$('typed').open=true;if(d?.text){$('typedText').value=d.text;$('typed').open=true}}
+ if(IOS){S.keep=false;$('keep').disabled=true;$('keepNote').textContent='With Safari’s own listening, recording and marking can’t share the microphone. Choose “On this device” above to have both, or use “Check my melody” to record and hear yourself. '}$('keep').checked=S.keep;word();all();$('blockP').textContent='Open this page in Safari or Chrome, allow the microphone, then tap Speak. Copy the link and paste it into the address bar.';if(fails>1)micBlocked();}
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({v:1,text:$('typedText').value,w:special?.id,q:quiz&&{l:quiz.l,q:quiz.q.map(p=>p.id),i:quiz.i,m:quiz.m}}));
+hot?.snapshot?.(()=>({v:1,w:special?.id,q:quiz&&{l:quiz.l,q:quiz.q.map(p=>p.id),i:quiz.i,m:quiz.m}}));
 hot?.ready?hot.ready(start):start(hot?.data);
 (async()=>{const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):null;
  use('tts')?.then(t=>ttsCap=t);use('sample')?.then(t=>ask=t);

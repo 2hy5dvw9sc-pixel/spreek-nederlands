@@ -4,6 +4,7 @@ A Dutch speaking practice app in a single HTML file. Say a phrase, get a Dutch s
 
 ## Features
 
+- A street of canal houses: tap one to choose a level, and its window panes light up as you master phrases
 - 120 phrases across five CEFR levels, A1 to C1, each matched to a Dutch exam
 - Speech marking, word by word, with sound tips. Listening stops by itself
 - Recording, playback and a melody check (pitch, speed, pauses)
