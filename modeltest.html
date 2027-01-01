@@ -18,14 +18,15 @@ try{
    const o=await asr.model({input_features,decoder_input_ids:new Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length])}),V=o.logits.dims[2],d=o.logits.data,lp=ws.map(()=>[]);
    own.forEach((w,k)=>{const p=(pre.length-1+k)*V;let m=-1e9;for(let i=0;i<V;i++)m=Math.max(m,d[p+i]);let z=0;for(let i=0;i<V;i++)z+=Math.exp(d[p+i]-m);lp[w].push(d[p+ids[pre.length+k]]-m-Math.log(z))});
    return lp.map(a=>Math.exp(a.reduce((x,y)=>x+y,0)/a.length))};
-  let e=0,n=0,tm=0;const good=[],bad=[],wrong=[];
+  let e=0,n=0,tm=0;const good=[],bad=[],wrong=[],skip=[];let tf=0;
   for(let i=0;i<rows.length;i++){const r=rows[i],t=performance.now(),o=await asr(r.pcm,{language:'dutch',task:'transcribe',max_new_tokens:120});tm+=performance.now()-t;const a=norm(r.t),b=norm(o.text);e+=ed(a,b);n+=a.length;log(`REF ${r.t}\nHYP ${o.text} (${r.s.toFixed(1)}s audio)`);
    const g=await force(r.pcm,r.t);good.push(...g);
    const ws=r.t.split(/\s+/),k=ws.length>>1,o2=rows[(i+1)%rows.length].t.split(/\s+/),sub=o2.find(w=>w.length>4&&!ws.includes(w))||'fietsen';ws[k]=sub;bad.push((await force(r.pcm,ws.join(' ')))[k]);
+   const w3=r.t.split(/\s+/),k3=w3.length>>1;w3.splice(k3,0,'altijd');const t3=performance.now();skip.push((await force(r.pcm,w3.join(' ')))[k3]);tf+=performance.now()-t3;
    wrong.push(...await force(r.pcm,rows[(i+1)%rows.length].t))}
   const q=(a,p)=>[...a].sort((x,y)=>x-y)[Math.min(a.length-1,a.length*p|0)].toFixed(3);
   log(`-- ${name}: WER ${(100*e/n).toFixed(1)}% of ${n} words, ${(tm/rows.length/1e3).toFixed(1)}s each`);
   for(const h of[.02,.05,.1,.2,.3])log(`forced >${h}: right words kept ${(100*good.filter(x=>x>h).length/good.length).toFixed(0)}%, swapped word passed ${bad.filter(x=>x>h).length}/${bad.length}, wrong sentence passed ${(100*wrong.filter(x=>x>h).length/wrong.length).toFixed(0)}%`);
-  log(`right p5 ${q(good,.05)} p10 ${q(good,.1)} median ${q(good,.5)}; swapped median ${q(bad,.5)} max ${q(bad,1)}`);await asr.dispose()}
+  log('unspoken extra word: '+skip.map(x=>x.toFixed(4)).join(' ')+`; fit takes ${(tf/rows.length/1e3).toFixed(1)}s`);log(`right p5 ${q(good,.05)} p10 ${q(good,.1)} median ${q(good,.5)}; swapped median ${q(bad,.5)} max ${q(bad,1)}`);await asr.dispose()}
  log('ALL DONE')}catch(e){log('ERROR '+(e.stack||e)+' ALL DONE')}
 </script>
