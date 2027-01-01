@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Spreek Nederlands</title>
-<meta name="claude:search" content="A Dutch speaking practice app. Pick a level from A1 to C1, listen to a phrase, say it aloud and get a Dutch school mark out of 10 with word by word feedback, playback and sound tips. Includes role-play situations with feedback on politeness, a melody check that draws the pitch of the voice, a word of the day, an eight-phrase level check and progress tracking. Delft blue page with a row of canal houses whose windows light up as phrases are mastered. Also known as a language learning, pronunciation or phrasebook trainer.">
-<meta name="app-version" content="2027-01-01.13">
+<meta name="claude:search" content="A Dutch speaking practice app. Pick a level from A1 to C1, listen to a phrase, say it aloud and get a Dutch school mark out of 10 with word by word feedback, playback and sound tips. Split into Read, for reading and listening to words and phrases, and Speak, for marked pronunciation. Includes role-play situations with feedback on politeness, a melody check that draws the pitch of the voice, a word of the day, an eight-phrase level check and progress tracking. Delft blue page with a row of canal houses whose windows light up as phrases are mastered. Also known as a language learning, pronunciation or phrasebook trainer.">
+<meta name="app-version" content="2027-01-01.14">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
 <style>
@@ -37,11 +37,18 @@ h1{font-size:clamp(32px,6vw,48px)}
 .trim{fill:#f7f3e8}.roof{fill:#3b3540}.glass,.pane{fill:#22345c}.pane.lit{fill:#ffd84a}.door{fill:#1d4d3a}.step{fill:#a9a6a0}.ink{fill:#241c1c}
 .plate{fill:#12307c;stroke:#fff;stroke-width:2;transition:fill .45s}#street [aria-pressed=true] .plate{fill:#c93a00}
 #quay{height:12px;background:repeating-linear-gradient(90deg,#8f877c 0 26px,#6f685f 26px 28px);border-top:4px solid #c9c2b5}
+#split{display:grid;grid-template-columns:1fr 1fr;max-width:340px;margin-top:14px;background:#0a2560;border-radius:12px;padding:4px}
+#split button{border:0;color:#fff;border-radius:9px;min-height:44px;font-size:17px}#split button[aria-pressed=true]{background:#fff;color:#0d1f4a}
+body[data-mode=read] .sp,body[data-mode=speak] .rd,body[data-mode=pick] main,body[data-mode=pick] #all,body[data-mode=pick] #how,body[data-mode=pick] #split,body:not([data-mode=pick]) #pick{display:none!important}
+#pick{padding-block:28px 48px}#pick>div{display:grid;gap:16px;margin-top:16px}@media(min-width:640px){#pick>div{grid-template-columns:1fr 1fr}}
+#pick button{text-align:left;padding:22px;border-radius:16px;font-weight:400;display:grid;gap:8px;align-content:start}#pick b{font:800 28px/1.1 Gabarito,sans-serif}#pRead{background:var(--ink);color:var(--bg);border-color:var(--ink)}#pSpeak{background:#ff7a1a;border-color:#ff7a1a;color:#1d0d00}
+#know{width:100%;min-height:60px;font-size:19px;margin-top:18px;border-color:var(--ink)}
 #canal{background:#0a2560;margin-top:0;padding:12px 0 14px}
 #canal b{font:800 22px Gabarito,sans-serif;display:block}
 </style>
 <header>
  <div class="wrap"><div class="top"><h1>Spreek Nederlands</h1><div id="stats"></div></div>
+ <div id="split" role="group" aria-label="Read or speak"><button id="goRead" type="button">Read</button><button id="goSpeak" type="button">Speak</button></div>
  <div id="street" role="group" aria-label="Choose a level"></div></div>
  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="brick" width="10" height="6" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 3H10M2 0V3M7 3V6" stroke="#fff" stroke-opacity=".17" stroke-width=".6"/></pattern></defs></svg>
  <div id="quay"></div><div id="canal"><div class="wrap"><b id="lvName"></b><span id="lvInfo"></span></div></div>
@@ -75,9 +82,13 @@ aside .word button{border-color:#1d0d00}
 #past{list-style:none;padding:0;margin:8px 0 0}#past li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 #past span:last-child{text-align:right}
 </style>
+<section id="pick" class="wrap"><h2>What would you like to do?</h2><div>
+ <button id="pRead" type="button"><b>Read</b><span>Read and listen to Dutch words and phrases at your own pace.</span><span>No microphone and nothing to download.</span></button>
+ <button id="pSpeak" type="button"><b>Speak</b><span>Say phrases aloud and get a mark for your pronunciation.</span><span>Uses your microphone. iPhones download about 90 MB the first time.</span></button></div>
+ <p class="dim" style="margin-top:14px">You can switch at any time at the top of the page.</p></section>
 <main class="wrap">
 <section aria-label="Practice">
- <div class="row" role="group" aria-label="Exercise" style="margin-bottom:10px"><button id="xPh" type="button">Phrases</button><button id="xSit" type="button">Situations</button></div>
+ <div class="row" role="group" aria-label="Exercise" style="margin-bottom:10px"><button id="xPh" type="button">Phrases</button><button id="xW" class="rd" type="button">Words</button><button id="xSit" type="button">Situations</button></div>
  <div class="scroll" id="themes" role="group" aria-label="Topic"></div>
  <div id="card">
   <div class="row" style="justify-content:space-between"><span id="count" class="dim"></span>
@@ -85,34 +96,35 @@ aside .word button{border-color:#1d0d00}
   <div id="nl" lang="nl"></div><p id="en"></p><p id="example" lang="nl" hidden style="font-weight:700;font-size:19px;margin-top:10px"></p>
   <div class="row" style="margin-top:14px"><button id="listen" type="button">Listen</button><button id="slow" type="button">Slowly</button><button id="reveal" type="button">Show the Dutch</button></div>
   <p id="voiceNote" class="dim" hidden></p>
-  <button id="speak" type="button">Speak</button>
-  <div id="live" role="status"></div>
-  <div id="offer" hidden><h3>Speech model</h3><p id="offerP">Your phone does the marking itself, so your voice stays on it. About 90 MB, downloaded once.</p><progress id="bar" max="100" value="0" hidden></progress><button id="getDev" type="button">Download</button></div>
-  <div id="result" hidden>
+  <button id="know" class="rd" type="button">I know this</button>
+  <button id="speak" class="sp" type="button">Speak</button>
+  <div id="live" class="sp" role="status"></div>
+  <div id="offer" class="sp" hidden><h3>Speech model</h3><p id="offerP">Your phone does the marking itself, so your voice stays on it. About 90 MB, downloaded once.</p><progress id="bar" max="100" value="0" hidden></progress><button id="getDev" type="button">Download</button></div>
+  <div class="sp" id="result" hidden>
    <div class="row" style="gap:18px"><span id="mark"></span><div style="flex:1"><h3 id="verdict"></h3><p id="heard"></p></div></div>
    <div id="meters" hidden><span>Clear words</span><i><b id="mClear"></b></i><em id="tClear"></em><span>Dutch sound</span><i><b id="mShare"></b></i><em id="tShare"></em></div>
    <div id="words" lang="nl"></div>
    <ul id="tips"></ul>
    <div class="row" id="play" hidden><button id="playMe" type="button">Play my recording</button><button id="compare" type="button">Dutch voice, then me</button></div>
   </div>
-  <div id="fb" hidden><p><b>You said:</b> <span id="fbSaid" lang="nl"></span></p><button id="fbGo" type="button">Get feedback</button><p id="fbErr" class="dim"></p>
+  <div class="sp" id="fb" hidden><p><b>You said:</b> <span id="fbSaid" lang="nl"></span></p><button id="fbGo" type="button">Get feedback</button><p id="fbErr" class="dim"></p>
    <dl id="fbOut"></dl><div class="row" id="fbMore"><button id="fbHear" type="button">Hear the better version</button><button id="fbSay" type="button">Practise saying it</button></div></div>
-  <div id="tone" hidden><h3>Your melody</h3><svg id="pitch" height="110" role="img" aria-label="Your pitch over time"></svg><ul id="toneL"></ul></div>
+  <div class="sp" id="tone" hidden><h3>Your melody</h3><svg id="pitch" height="110" role="img" aria-label="Your pitch over time"></svg><ul id="toneL"></ul></div>
   <div class="row" style="margin-top:16px;justify-content:space-between"><button id="prev" type="button">Previous</button><button id="next" type="button">Next phrase</button></div>
-  <div id="browser" hidden style="margin-top:16px"><p id="blockP"></p><div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="retry" type="button">Try the microphone again</button></div><p id="link" class="dim" style="overflow-wrap:anywhere;margin-top:8px"></p></div>
+  <div class="sp" id="browser" hidden style="margin-top:16px"><p id="blockP"></p><div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="retry" type="button">Try the microphone again</button></div><p id="link" class="dim" style="overflow-wrap:anywhere;margin-top:8px"></p></div>
   <details><summary>Voice settings</summary>
    <div class="row"><label for="region">Accent</label><select id="region"><option value="nl-NL">Netherlands</option><option value="nl-BE">Belgium</option></select></div>
-   <div class="row" style="margin-top:10px" id="engRow"><label for="engine">Listening</label><select id="engine"><option value="web">Browser</option><option value="dev">On this device (90 MB)</option><option value="hq">On this device, best (260 MB)</option></select></div>
-   <label class="tick"><input type="checkbox" id="keep"> Record me so I can play it back</label>
-   <div class="row" style="margin:6px 0"><button id="wipe" type="button">Clear my marks</button></div><p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off, or choose “On this device” to have both. Recordings stay on this page and disappear when you move on. “Browser” uses your browser's own speech service. “On this device” keeps your voice on your device.</p></details>
+   <div class="row sp" style="margin-top:10px" id="engRow"><label for="engine">Listening</label><select id="engine"><option value="web">Browser</option><option value="dev">On this device (90 MB)</option><option value="hq">On this device, best (260 MB)</option></select></div>
+   <label class="tick sp"><input type="checkbox" id="keep"> Record me so I can play it back</label>
+   <div class="row" style="margin:6px 0"><button id="wipe" type="button">Clear my progress</button></div><p class="dim sp" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off, or choose “On this device” to have both. Recordings stay on this page and disappear when you move on. “Browser” uses your browser's own speech service. “On this device” keeps your voice on your device.</p></details>
  </div>
  <div id="report" hidden style="margin-top:16px"><h2 id="repT"></h2><p id="repP" style="margin:8px 0"></p><ul id="repL" style="padding-left:20px"></ul><button id="repX" type="button">Back to practice</button></div>
 </section>
 <aside>
  <div class="word"><h3>Word of the day</h3><div id="wWord" lang="nl"></div><p id="wMean"></p><p><b id="wEx" lang="nl"></b><br><span id="wExEn"></span></p>
- <div class="row"><button id="wHear" type="button">Hear it</button><button id="wSay" type="button">Say the sentence</button></div></div>
+ <div class="row"><button id="wHear" type="button">Hear it</button><button id="wSay" class="sp" type="button">Say the sentence</button></div></div>
  <h3 style="margin-top:24px">Earlier words</h3><ul id="past"></ul>
- <h3 style="margin-top:28px" id="ckT"></h3><p style="margin:6px 0 12px" id="ckP"></p><button id="ckGo" type="button">Start the check</button>
+ <h3 class="sp" style="margin-top:28px" id="ckT"></h3><p class="sp" style="margin:6px 0 12px" id="ckP"></p><button id="ckGo" class="sp" type="button">Start the check</button>
 </aside>
 </main>
 
@@ -126,9 +138,10 @@ aside .word button{border-color:#1d0d00}
 <section id="all"><div class="wrap"><h2 id="allT"></h2><div id="list"></div></div></section>
 <section id="how" class="wrap">
  <p class="dim" id="ver" style="grid-column:1/-1"></p>
- <div><h3>What the mark means</h3><p>Dutch speech recognition writes down what it heard, and the app compares that with the phrase word by word. The mark uses the Dutch school scale, 1 to 10. A high mark means you were understood. On this device, “Clear words” shows how closely each word matches good Dutch, and “Dutch sound” shows whether your voice sounds more Dutch or more English. Some accent limits the mark to 9, a strong one to 7.5 and a very strong one to 6.5. Native speakers scored 7.7 to 9.9 in a small test, so a 10 is rare. Very short phrases are judged less reliably.</p></div>
- <div><h3>Melody</h3><p>The app measures the pitch, speed and pauses in your recording and draws them as a line. Native speakers vary, so treat it as a hint. It gives no mark and can't hear feelings such as irony or annoyance.</p></div>
- <div><h3>Situations</h3><p>Compare your answer with the example. When this page runs inside Claude, Claude also reads your words and judges whether they do the job and suit the person you're talking to. It sees text only, not your voice, and it can be wrong. Feedback counts towards your Claude usage.</p></div>
+ <div class="rd"><h3>How reading works</h3><p>Tap “I know this” when a word or phrase sticks, and a window pane lights up for each phrase. “Quiz me” hides the Dutch so you can test yourself. Reading progress is kept apart from your speaking marks.</p></div>
+ <div class="sp"><h3>What the mark means</h3><p>Dutch speech recognition writes down what it heard, and the app compares that with the phrase word by word. The mark uses the Dutch school scale, 1 to 10. A high mark means you were understood. On this device, “Clear words” shows how closely each word matches good Dutch, and “Dutch sound” shows whether your voice sounds more Dutch or more English. Some accent limits the mark to 9, a strong one to 7.5 and a very strong one to 6.5. Native speakers scored 7.7 to 9.9 in a small test, so a 10 is rare. Very short phrases are judged less reliably.</p></div>
+ <div class="sp"><h3>Melody</h3><p>The app measures the pitch, speed and pauses in your recording and draws them as a line. Native speakers vary, so treat it as a hint. It gives no mark and can't hear feelings such as irony or annoyance.</p></div>
+ <div class="sp"><h3>Situations</h3><p>Compare your answer with the example. When this page runs inside Claude, Claude also reads your words and judges whether they do the job and suit the person you're talking to. It sees text only, not your voice, and it can be wrong. Feedback counts towards your Claude usage.</p></div>
  <div><h3>What the levels match</h3><p>Levels follow the European scale (CEFR), with the Dutch exam at each level named under the houses. Phrases and pass marks are this app's own, not official exam material. The exams also test reading, listening and writing.</p></div>
 </section>
 
@@ -392,7 +405,7 @@ const SOUNDS=[[/sch(?!$|e$)/,'sch','an s followed by the throat scrape of the Sc
 
 /* ---- state ---- */
 const KEY='spreek1',dayOf=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let S={l:0,t:-1,i:0,mem:false,region:'nl-NL',keep:!touch,sit:false,si:0,best:{},days:[],checks:{}};
+let S={l:0,t:-1,i:0,mem:false,region:'nl-NL',keep:!touch,mode:'',known:{},words:false,wi:0,sit:false,si:0,best:{},days:[],checks:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 let fails=0,worked=false,silent=0;try{fails=+localStorage.getItem('spreek1mic2')||0;worked=!!localStorage.getItem('spreek1ok')}catch{}
 const setFails=n=>{fails=n;try{localStorage.setItem('spreek1mic2',n)}catch{}};
@@ -401,9 +414,12 @@ const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const merge=d=>{if(!d)return;for(const k of['best','checks'])for(const[i,v]of Object.entries(d[k]||{}))if(typeof v=='number')S[k][i]=Math.max(S[k][i]||0,v);S.days=[...new Set([...S.days,...(Array.isArray(d.days)?d.days:[])])].sort().slice(-400)};
 let tm,writing=Promise.resolve();
 const save=()=>{local();if(!ref)return;clearTimeout(tm);tm=setTimeout(()=>{writing=writing.then(async()=>{const s=await ref.get();merge(s.exists?s.data():null);await ref.set({best:S.best,checks:S.checks,days:S.days})}).catch(()=>{})},900)};
-const done=p=>(S.best[p.id]||0)>=LV[p.l??S.l].p;
+const reading=()=>S.mode=='read';
+const done=p=>reading()?!!S.known[p.id]:(S.best[p.id]||0)>=LV[p.l??S.l].p;
 const pool=()=>S.t==-2?P[S.l].filter(p=>!done(p)||p.id===S.hold):S.t<0?P[S.l]:P[S.l].filter(p=>p.ti===S.t);
-const cur=()=>special||(quiz?quiz.q[quiz.i]:S.sit?SIT[S.l][S.si]:(pool()[S.i]||pool()[0]));
+const card4=w=>({id:w.id,word:true,nl:w.w,en:w.p+': '+w.m,ex:w.nl,exEn:w.en});
+const wordsOn=()=>reading()&&S.words&&!S.sit;
+const cur=()=>special||(quiz?quiz.q[quiz.i]:wordsOn()?card4(WORDS[S.wi%WORDS.length]):S.sit?SIT[S.l][S.si]:(pool()[S.i]||pool()[0]));
 const fm=m=>m.toFixed(1);
 
 /* ---- drawing ---- */
@@ -426,29 +442,33 @@ function street(){
   if(!b){b=document.createElement('button');b.type='button';b.dataset.l=l;b.innerHTML=house(l,a);box5.append(b)}
   else b.querySelectorAll('.pane').forEach((e,i)=>e.classList.toggle('lit',a[i]));
   b.setAttribute('aria-pressed',l==S.l);b.setAttribute('aria-label',`${v.k} ${v.n}, ${c} of ${a.length} mastered`)});
- const v=LV[S.l];$('lvName').textContent=v.k+' '+v.n;$('lvInfo').textContent=v.q+'. Each window pane is a phrase; '+fm(v.p)+' or higher lights it.';
+ const v=LV[S.l];$('lvName').textContent=v.k+' '+v.n;$('lvInfo').textContent=v.q+'. Each window pane is a phrase; '+(reading()?'“I know this” lights it.':fm(v.p)+' or higher lights it.');
  let st=0,d=new Date();if(!S.days.includes(dayOf(d)))d.setDate(d.getDate()-1);while(S.days.includes(dayOf(d))){st++;d.setDate(d.getDate()-1)}
- const m=P.flat().filter(done).length;$('stats').textContent=`${m} of ${P.flat().length} mastered, ${st}-day streak`}
+ const m=P.flat().filter(done).length;$('stats').textContent=`${m} of ${P.flat().length} ${reading()?'phrases known':'mastered'}, ${st}-day streak`}
 function list(){const names=[...new Set(P[S.l].map(p=>p.t))];
- $('allT').textContent='All '+LV[S.l].k+' phrases';
- $('list').innerHTML=names.map(t=>`<div><h3>${t}</h3>${P[S.l].map((p,i)=>p.t!==t?'':`<button type="button" data-i="${i}"><span><span lang="nl">${p.nl}</span></span><b class="${done(p)?'good':''}">${S.best[p.id]?fm(S.best[p.id]):'–'}</b></button>`).join('')}</div>`).join('');
- $('themes').innerHTML=[['All topics',-1],...names.map((t,i)=>[t,i]),['Still to master',-2]].map(([t,i])=>`<button type="button" data-t="${i}" aria-pressed="${i==S.t}">${t}</button>`).join('');
+ const val=p=>reading()?(done(p)?'Known':'–'):S.best[p.id]?fm(S.best[p.id]):'–';
+ $('allT').textContent=wordsOn()?'All '+WORDS.length+' words':'All '+LV[S.l].k+' phrases';
+ $('list').innerHTML=names.map(t=>`<div><h3>${t}</h3>${P[S.l].map((p,i)=>p.t!==t?'':`<button type="button" data-i="${i}"><span><span lang="nl">${p.nl}</span></span><b class="${done(p)?'good':''}">${val(p)}</b></button>`).join('')}</div>`).join('');
+ if(wordsOn())$('list').innerHTML=[0,1].map(h=>'<div>'+WORDS.map((w,i)=>i%2!=h?'':`<button type="button" data-w="${i}"><span><b lang="nl">${w.w}</b><br>${w.m}</span><b class="good">${S.known[w.id]?'Known':''}</b></button>`).join('')+'</div>').join('');
+ $('themes').innerHTML=[['All topics',-1],...names.map((t,i)=>[t,i]),[reading()?'Still to learn':'Still to master',-2]].map(([t,i])=>`<button type="button" data-t="${i}" aria-pressed="${i==S.t}">${t}</button>`).join('');
  $('ckT').textContent=LV[S.l].k+' level check';const b=S.checks[LV[S.l].k];
  $('ckP').textContent='Eight random phrases, one try each. Average '+fm(LV[S.l].p)+' or more to pass.'+(b?' Your best: '+fm(b)+'.':'')}
 function card(){
  const p=cur();clearOut();$('live').textContent='';const sit=!!p?.sit;
- $('xPh').setAttribute('aria-pressed',!S.sit);$('xSit').setAttribute('aria-pressed',!!S.sit);$('themes').hidden=!!S.sit;$('modes').hidden=sit;dropClip();
- $('card').hidden=!p;if(!p){$('report').hidden=false;$('repT').textContent='Every window is lit';$('repP').textContent='You have mastered all '+LV[S.l].k+' phrases. Try the level check or the next house.';$('repL').innerHTML='';return}
+ $('xPh').setAttribute('aria-pressed',!S.sit&&!wordsOn());$('xW').setAttribute('aria-pressed',wordsOn());$('mRead').textContent=reading()?'Show both':'Read aloud';$('mMem').textContent=reading()?'Quiz me':'From memory';$('xSit').setAttribute('aria-pressed',!!S.sit);$('themes').hidden=!!S.sit||wordsOn();$('modes').hidden=sit;dropClip();
+ $('card').hidden=!p;if(!p){$('report').hidden=false;$('repT').textContent='Every window is lit';$('repP').textContent=reading()?'You know all '+LV[S.l].k+' phrases. Try the next house, or switch to Speak.':'You have mastered all '+LV[S.l].k+' phrases. Try the level check or the next house.';$('repL').innerHTML='';return}
  const n=pool().length;$('report').hidden=true;
- $('count').textContent=special?special.label||'Word of the day':sit?`${p.t}, ${S.si+1} of 6`+(S.best[p.id]?`. Best: ${fm(S.best[p.id])}`:''):quiz?`Check: ${quiz.i+1} of ${quiz.q.length}`:`${p.t}, ${Math.min(S.i,n-1)+1} of ${n}`;
+ $('count').textContent=special?special.label||'Word of the day':sit?`${p.t}, ${S.si+1} of 6`+(!reading()&&S.best[p.id]?`. Best: ${fm(S.best[p.id])}`:''):p.word?`Word ${S.wi%WORDS.length+1} of ${WORDS.length}`:quiz?`Check: ${quiz.i+1} of ${quiz.q.length}`:`${p.t}, ${Math.min(S.i,n-1)+1} of ${n}`;
  $('mRead').setAttribute('aria-pressed',!S.mem);$('mMem').setAttribute('aria-pressed',S.mem);
  hideShow();$('en').textContent=sit?p.task+' Use “'+p.reg+'”.':p.en;
- $('prev').disabled=!!quiz;$('prev').textContent=special?'Back to phrases':'Previous';$('next').textContent=sit?'Next situation':quiz?(quiz.i==quiz.q.length-1?'Finish':'Next'):'Next phrase'}
+ $('prev').disabled=!!quiz;$('prev').textContent=special?'Back to phrases':'Previous';$('know').hidden=sit;$('know').textContent=S.known[p.id]?'Known. Tap to undo':'I know this';$('know').setAttribute('aria-pressed',!!S.known[p.id]);
+ $('next').textContent=sit?'Next situation':p.word?'Next word':quiz?(quiz.i==quiz.q.length-1?'Finish':'Next'):'Next phrase'}
 function hideShow(){const p=cur();
  if(p.sit){$('nl').textContent=p.sc;$('nl').lang='en';$('nl').className='';$('nl').style.fontSize='24px';$('reveal').hidden=false;$('reveal').textContent=shown?'Hear the example':'Show an example answer';$('listen').hidden=$('slow').hidden=true;$('example').hidden=!shown;$('example').textContent=p.ex;return}
- $('example').hidden=true;$('nl').lang='nl';$('nl').style.fontSize='';$('reveal').textContent='Show the Dutch';const hid=S.mem&&!shown;$('nl').textContent=hid?'Say it in Dutch':cur().nl;$('nl').classList.toggle('dim',hid);$('reveal').hidden=!hid;$('listen').hidden=$('slow').hidden=hid}
+ $('example').hidden=true;$('nl').lang='nl';$('nl').style.fontSize='';$('reveal').textContent='Show the Dutch';const hid=S.mem&&!shown;$('nl').textContent=hid?(reading()?'What is it in Dutch?':'Say it in Dutch'):p.nl;$('nl').classList.toggle('dim',hid);$('reveal').hidden=!hid;$('listen').hidden=$('slow').hidden=hid;
+ if(p.word&&!hid){$('example').hidden=false;$('example').textContent=p.ex+' ';const e=document.createElement('span');e.lang='en';e.style.fontWeight=400;e.textContent=p.exEn;$('example').append(document.createElement('br'),e);$('reveal').hidden=false;$('reveal').textContent='Hear the sentence'}}
 function all(){street();list();card()}
-function move(k){stopAll();shown=false;if(special){special=null}else if(S.sit&&!quiz){S.si=(S.si+k+6)%6}else if(quiz){quiz.m[quiz.i]??=1;if(++quiz.i>=quiz.q.length)return report()}else{const was=S.hold;S.hold=null;const n=pool().length;if(n){const gone=S.t==-2&&was&&!pool().some(p=>p.id===was);S.i=((gone&&k>0?S.i:S.i+k)%n+n)%n}}local();card()}
+function move(k){stopAll();shown=false;if(special){special=null}else if(S.sit&&!quiz){S.si=(S.si+k+6)%6}else if(wordsOn()){S.wi=(S.wi+k+WORDS.length)%WORDS.length}else if(quiz){quiz.m[quiz.i]??=1;if(++quiz.i>=quiz.q.length)return report()}else{const was=S.hold;S.hold=null;const n=pool().length;if(n){const gone=S.t==-2&&was&&!pool().some(p=>p.id===was);S.i=((gone&&k>0?S.i:S.i+k)%n+n)%n}}local();card()}
 function report(){const q=quiz,v=LV[q.l],a=Math.round(q.m.reduce((x,y)=>x+y,0)/q.m.length*10)/10;quiz=null;S.checks[v.k]=Math.max(S.checks[v.k]||0,a);save();list();card();
  $('card').hidden=true;$('report').hidden=false;$('repT').textContent=`${v.k} check: ${fm(a)}`;$('repP').textContent=a>=v.p?'Passed. '+(q.l<4?'The next level is worth a try.':'That is the top level here.'):`Not yet: you need ${fm(v.p)}. Repeat the lowest ones below.`;
  $('repL').innerHTML=q.q.map((p,i)=>`<li><b>${fm(q.m[i])}</b> <span lang="nl">${p.nl}</span></li>`).join('')}
@@ -612,7 +632,7 @@ async function newest(){if(inClaude||!/^http/.test(location.protocol))return;che
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000),h=await(await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
   const v=h.match(/name="app-version" content="([\w.-]+)"/)?.[1];if(!v)return;
   if(v===VERSION){$('ver').textContent='Version '+VERSION+', up to date';return}
-  if(sessionStorage.getItem('spreek1ver')===v)return;sessionStorage.setItem('spreek1ver',v);local();location.replace(location.pathname+'?v='+v);await new Promise(()=>{})}catch{}}
+  if(sessionStorage.getItem('spreek1ver')===v)return;sessionStorage.setItem('spreek1ver',v);local();location.replace(location.pathname+'?v='+v+location.hash);await new Promise(()=>{})}catch{}}
 let wk=null,devReady=false,jobs={},job=0;
 function offer(){$('offer').hidden=inClaude||!(wk&&!devReady||IOS&&!S.dev);button(busy,hearing)}
 let tries=0;
@@ -699,12 +719,20 @@ function word(){const w=wordAt(0);$('wWord').textContent=w.w;$('wMean').textCont
 
 /* ---- events ---- */
 const on=(i,f)=>$(i).addEventListener('click',f);
-on('street',e=>{const b=e.target.closest('[data-l]');if(!b)return;stopAll();quiz=special=null;S.l=+b.dataset.l;S.t=-1;S.i=0;shown=false;local();all();$('street').children[S.l].focus({preventScroll:true})});
+on('street',e=>{const b=e.target.closest('[data-l]');if(!b)return;stopAll();quiz=special=null;S.words=false;S.l=+b.dataset.l;S.t=-1;S.i=0;shown=false;local();all();$('street').children[S.l].focus({preventScroll:true})});
 on('themes',e=>{const b=e.target.closest('[data-t]');if(!b)return;stopAll();quiz=special=null;S.t=+b.dataset.t;S.i=0;S.hold=null;shown=false;local();const x=$('themes').scrollLeft;list();card();$('themes').scrollLeft=x});
-on('list',e=>{const b=e.target.closest('[data-i]');if(!b)return;stopAll();quiz=special=null;S.sit=false;S.t=-1;S.i=+b.dataset.i;shown=false;local();list();card();$('card').scrollIntoView({block:'start'})});
+on('list',e=>{const k=e.target.closest('[data-w]');if(k){stopAll();special=null;S.wi=+k.dataset.w;shown=false;local();card();$('card').scrollIntoView({block:'start'});return}const b=e.target.closest('[data-i]');if(!b)return;stopAll();quiz=special=null;S.sit=false;S.t=-1;S.i=+b.dataset.i;shown=false;local();list();card();$('card').scrollIntoView({block:'start'})});
 on('mRead',()=>{S.mem=false;local();stopAll();shown=false;card()});on('mMem',()=>{S.mem=true;local();stopAll();shown=false;card()});
-on('reveal',()=>{const p=cur();if(p.sit&&shown){stopAll();say(p.ex)}shown=true;hideShow()});
-const ex=v=>{stopAll();quiz=special=null;S.sit=v;S.i=0;shown=false;local();card();list()};on('xPh',()=>ex(false));on('xSit',()=>ex(true));
+on('reveal',()=>{const p=cur();if(p.sit&&shown||p.word&&(shown||!S.mem)){stopAll();say(p.ex)}shown=true;hideShow()});
+const ex=(v,w=false)=>{stopAll();quiz=special=null;S.sit=v;S.words=w;S.i=0;shown=false;local();card();list()};on('xPh',()=>ex(false));on('xSit',()=>ex(true));on('xW',()=>ex(false,true));
+on('know',()=>{const p=cur(),d=dayOf();if(S.known[p.id])delete S.known[p.id];else{S.known[p.id]=1;S.hold=p.id;if(!S.days.includes(d))S.days.push(d)}local();street();list();const keep=shown;card();shown=keep;hideShow()});
+// Read needs neither microphone nor model. Each mode has its own link: #read and #speak.
+function setMode(m,hash=true){stopAll();quiz=special=null;shown=false;const was=S.mode;S.mode=m;document.body.dataset.mode=m||'pick';if(!m)return all();
+ if(m!=was){S.i=0;S.hold=null}$('goRead').setAttribute('aria-pressed',m=='read');$('goSpeak').setAttribute('aria-pressed',m=='speak');local();if(hash)try{history.replaceState(null,'','#'+m)}catch{location.hash=m}
+ $('link').textContent=location.href.split(/[?#]/)[0]+'#speak';all();
+ if(m=='speak')startModel();else if(wk&&!devReady){wk.terminate();wk=null;flag('spreek1load',null)}}
+on('goRead',()=>setMode('read'));on('goSpeak',()=>setMode('speak'));on('pRead',()=>{setMode('read');scrollTo(0,0)});on('pSpeak',()=>{setMode('speak');scrollTo(0,0)});
+const fromHash=()=>/^#(read|speak)$/.exec(location.hash)?.[1];addEventListener('hashchange',()=>{const m=fromHash();if(m&&m!=S.mode)setMode(m)});
 on('fbGo',()=>feedback(cur()));on('fbHear',()=>{stopAll();say(better.nl)});on('fbSay',()=>{stopAll();special=better;shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('listen',()=>{stopAll();say(cur().nl)});on('slow',()=>{stopAll();say(cur().nl,.5)});
 on('speak',()=>{if(!busy)return listen();if(!hearing){stopAll();jn++;$('live').textContent='';return}if(!rec&&!recorder){button(false);$('live').textContent='';return}if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
@@ -716,17 +744,21 @@ on('playMe',()=>{hush();mine()});on('compare',async()=>{const c=clip;await say(c
 on('wHear',()=>{stopAll();say(wordAt(0).w)});on('wSay',()=>{stopAll();special=wordAt(0);shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('ckGo',()=>{stopAll();special=null;S.sit=false;const a=[...P[S.l]];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}quiz={l:S.l,q:a.slice(0,8),i:0,m:[]};shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('repX',()=>{S.t=-1;S.i=0;list();card()});
-$('region').onchange=e=>{S.region=e.target.value;local()};let sure=0;on('wipe',()=>{if(!sure){sure=1;$('wipe').textContent='Tap again to clear every mark';setTimeout(()=>{sure=0;if($('wipe').textContent!='Cleared')$('wipe').textContent='Clear my marks'},4000);return}sure=0;S.best={};S.checks={};local();all();$('wipe').textContent='Cleared'});
+$('region').onchange=e=>{S.region=e.target.value;local()};let sure=0;on('wipe',()=>{if(!sure){sure=1;$('wipe').textContent='Tap again to clear everything';setTimeout(()=>{sure=0;if($('wipe').textContent!='Cleared')$('wipe').textContent='Clear my progress'},4000);return}sure=0;S.best={};S.checks={};S.known={};S.days=[];local();all();$('wipe').textContent='Cleared'});
 on('getDev',()=>{tries=0;flag('spreek1load',null);loadDev()});addEventListener('pagehide',()=>{if(!devReady)flag('spreek1load',null)});$('engine').onchange=e=>{stopAll();wk?.terminate();wk=null;devReady=false;S.hq=e.target.value=='hq';if(e.target.value!='web')loadDev();else{S.dev=false;local();flag('spreek1load',null);offer()}};$('keep').onchange=e=>{S.keep=e.target.checked;local()};
 let today=dayOf();document.addEventListener('visibilitychange',()=>{if(document.hidden)return stopAll();if(!busy&&!quiz&&Date.now()-checked>6e5)newest();if(today!==dayOf()){today=dayOf();word();street()}});
 
 /* ---- start ---- */
-function start(d){$('link').textContent=location.href.split('#')[0];if(d?.v){if(d.q)quiz={l:d.q.l,q:d.q.q.map(id=>P[d.q.l].find(p=>p.id===id)).filter(Boolean),i:d.q.i,m:d.q.m};if(d.w)special=WORDS.find(w=>w.id===d.w)||null}
+let current=false;
+function startModel(){if(inClaude||!current||wk||!S.dev&&!IOS)return;const n=+flag('spreek1load')||0;if(n>1)S.hq=false;if(n>3){tries=1;devFail('it ran out of memory')}else loadDev()}
+function start(d){if(d?.v){if(d.q)quiz={l:d.q.l,q:d.q.q.map(id=>P[d.q.l].find(p=>p.id===id)).filter(Boolean),i:d.q.i,m:d.q.m};if(d.w)special=WORDS.find(w=>w.id===d.w)||null}
  $('region').value=S.region;$('engRow').hidden=inClaude;if(IOS)$('engine').querySelector('[value=web]').remove();
  // A load that never finished probably ran the phone out of memory: don't loop.
- if(!inClaude)newest().then(()=>{if(!S.dev&&!IOS)return;const n=+flag('spreek1load')||0;
-  if(n>1)S.hq=false;if(n>3){tries=1;devFail('it ran out of memory')}else loadDev()});offer();
- if(IOS){S.keep=false;$('keep').disabled=true;$('keep').closest('label').hidden=true;$('keepNote').textContent='Your voice stays on your phone. Recordings disappear when you move on.'}$('keep').checked=S.keep;word();all();$('blockP').textContent='Open this page in Safari or Chrome, allow the microphone, then tap Speak. Copy the link and paste it into the address bar.';if(fails>1)micBlocked();}
+ offer();
+ if(IOS){S.keep=false;$('keep').disabled=true;$('keep').closest('label').hidden=true;$('keepNote').textContent='Your voice stays on your phone. Recordings disappear when you move on.'}$('keep').checked=S.keep;word();
+ // People who already speak here stay in Speak; newcomers choose.
+ const q=quiz,sp=special;setMode(fromHash()||S.mode||(S.dev||Object.keys(S.best).length?'speak':''),false);if(q||sp){quiz=q;special=sp;card()}
+ newest().then(()=>{current=true;if(S.mode=='speak')startModel()});$('blockP').textContent='Open this page in Safari or Chrome, allow the microphone, then tap Speak. Copy the link and paste it into the address bar.';if(fails>1)micBlocked();}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:1,w:special?.id,q:quiz&&{l:quiz.l,q:quiz.q.map(p=>p.id),i:quiz.i,m:quiz.m}}));
 hot?.ready?hot.ready(start):start(hot?.data);
