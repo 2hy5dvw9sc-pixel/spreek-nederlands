@@ -389,8 +389,8 @@ const SOUNDS=[[/sch(?!$|e$)/,'sch','an s followed by the throat scrape of the Sc
 const KEY='spreek1',dayOf=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let S={l:0,t:-1,i:0,mem:false,region:'nl-NL',keep:!touch,sit:false,si:0,best:{},days:[],checks:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
-let fails=0;try{fails=+localStorage.getItem('spreek1mic')||0}catch{}
-const setFails=n=>{fails=n;try{localStorage.setItem('spreek1mic',n)}catch{}};
+let fails=0,worked=false,silent=0;try{fails=+localStorage.getItem('spreek1mic2')||0;worked=!!localStorage.getItem('spreek1ok')}catch{}
+const setFails=n=>{fails=n;try{localStorage.setItem('spreek1mic2',n)}catch{}};
 let special=null,quiz=null,shown=false,rec=null,clip=null,busy=false,blocked=false,ttsCap=null,ref=null;
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const merge=d=>{if(!d)return;for(const k of['best','checks'])for(const[i,v]of Object.entries(d[k]||{}))if(typeof v=='number')S[k][i]=Math.max(S[k][i]||0,v);S.days=[...new Set([...S.days,...(Array.isArray(d.days)?d.days:[])])].sort().slice(-400)};
@@ -451,6 +451,7 @@ function button(on){busy=on;$('speak').classList.toggle('on',on);$('speak').text
 // Where the microphone is blocked, as in the Claude app, the keyboard's own dictation takes its place.
 function keyboardMode(){blocked=true;$('live').after($('typed'));$('typed').open=true;$('browser').hidden=false;$('melody').hidden=true;button(false)}
 let actx=null;const ctx=()=>{try{actx??=new(window.AudioContext||window.webkitAudioContext)();actx.resume?.().catch(()=>{})}catch{}return actx};
+const freeAudio=()=>{const c=actx;actx=null;c?.close?.().catch(()=>{})};
 // quiet: called once the speaker has talked and then fallen silent (or after 20 s).
 async function record(alive,quiet){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return false;
  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch{return false}
@@ -462,7 +463,7 @@ async function record(alive,quiet){if(!navigator.mediaDevices?.getUserMedia||!wi
   iv=setInterval(()=>{an.getByteTimeDomainData(d);let e=0;for(const x of d)e+=(x-128)**2;e=Math.sqrt(e/d.length);floor=Math.min(floor,e);peak=Math.max(peak,e);const loud=e>Math.max(1.5,floor*2,peak*.15);if(loud){talk+=60;hush=0}else hush+=60;if(talk>300&&hush>1300||Date.now()-t0>2e4){clearInterval(iv);quiet()}},60)}
  return true}
 const stopRec=drop=>{if(recorder&&recorder.state!='inactive'){recorder.drop=drop;recorder.stop()}recorder=null};
-function stopAll(){hush();audio?.pause();const r=rec;rec=null;clearTimeout(r?.tm);try{r?.abort()}catch{}stopRec(true);button(false)}
+function stopAll(){hush();audio?.pause();const r=rec;rec=null;clearTimeout(r?.tm);clearTimeout(r?.dog);try{r?.abort()}catch{}stopRec(true);button(false)}
 function noMic(){setFails(fails+1);keyboardMode();$('live').textContent='The microphone is blocked here. Use the one on your keyboard instead.'}
 async function recordOnly(){ctx();clearOut();dropClip();button(true);$('live').textContent='Say the phrase. I stop by myself when you finish.';
  const end=()=>{if(busy&&!rec){stopRec(false);button(false);$('live').textContent=''}};
@@ -500,7 +501,7 @@ async function melody(blob,p){try{const c=ctx();if(!c)return;const buf=await c.d
   if(!r){$('pitch').style.display='none';$('toneL').innerHTML='<li>There wasn’t enough clear voice to measure. Try again closer to the microphone.</li>';return}
   const m=readMelody(r,p.nl);$('pitch').style.display='';$('toneL').innerHTML=toneTips(m,p.nl).map(t=>'<li>'+t+'</li>').join('');
   const W=$('pitch').clientWidth||320,a=r.st.findIndex(z=>z!==null),b=r.st.length-1-[...r.st].reverse().findIndex(z=>z!==null),X=i=>8+(i-a)/Math.max(1,b-a)*(W-16),Y=z=>55-z*4.6;
-  $('pitch').setAttribute('viewBox',`0 0 ${W} 110`);$('pitch').innerHTML=`<line x1="0" x2="${W}" y1="55" y2="55" stroke="var(--line)"/>`+r.st.map((z,i)=>z===null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="3.2" fill="${i>=m.from?'#ff7a1a':'var(--ink)'}"/>`).join('')+`<text x="4" y="14" font-size="13" fill="var(--dim)">higher</text><text x="4" y="106" font-size="13" fill="var(--dim)">lower</text><text x="${W-4}" y="106" text-anchor="end" font-size="13" fill="var(--dim)">ending in orange</text>`}catch{}}
+  $('pitch').setAttribute('viewBox',`0 0 ${W} 110`);$('pitch').innerHTML=`<line x1="0" x2="${W}" y1="55" y2="55" stroke="var(--line)"/>`+r.st.map((z,i)=>z===null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="3.2" fill="${i>=m.from?'#ff7a1a':'var(--ink)'}"/>`).join('')+`<text x="4" y="14" font-size="13" fill="var(--dim)">higher</text><text x="4" y="106" font-size="13" fill="var(--dim)">lower</text><text x="${W-4}" y="106" text-anchor="end" font-size="13" fill="var(--dim)">ending in orange</text>`}catch{}finally{if(!busy)freeAudio()}}
 
 /* ---- situations: Claude reads the words ---- */
 let ask=null,better=null,said='',asked=false;
@@ -526,30 +527,40 @@ Reply with only JSON: {"mark": number 1 to 10 on the Dutch school scale, "tone":
 function clearOut(){$('result').hidden=$('fb').hidden=$('tone').hidden=true;jn++}
 let jn=0;
 function clearMark(){$('mark').textContent='';$('words').innerHTML='';$('tips').innerHTML=''}
-function listen(){
+// A browser allows one recognition at a time: let the last one end before starting another.
+let last=null;
+const settled=()=>new Promise(ok=>{if(!last||last.over)return ok();const t=setTimeout(ok,800);last.addEventListener?.('end',()=>{clearTimeout(t);ok()},{once:true})});
+// The microphone has worked here before, so a failure is a hiccup, not a block: retry once, then say so.
+function hiccup(again){if(!again){$('live').textContent='The microphone was busy. Trying again…';const p=cur();button(true);setTimeout(()=>{if(busy&&!rec&&cur()===p)listen(true)},700);return}
+ button(false);$('live').textContent='The microphone stopped responding. Tap Speak again. If that fails, reload the page and check that no other app or call is using it.'}
+function listen(again=false){
  if(blocked){stopAll();$('typedText').value='';$('typedText').focus();$('typedText').scrollIntoView({block:'center'});return}
- stopAll();clearOut();dropClip();if(S.keep)ctx();
+ stopAll();clearOut();dropClip();freeAudio();if(S.keep)ctx();
  if(!SR&&!cur().sit)return recordOnly();
  if(!SR){keyboardMode();$('live').textContent='This browser can’t turn speech into text. Use your keyboard below.';return}
- const p=cur(),r=rec=new SR();let res=[],interim='',err='',t0=0;
+ const p=cur(),prev=last,before=settled(),r=rec=new SR();last=r;r.over=false;r.addEventListener?.('end',()=>{r.over=true});let res=[],interim='',err='',t0=0;
  // stop() can be slow or silent on phones, so finish ourselves if no end event follows.
  const halt=()=>{if(!live())return;try{r.stop()}catch{}clearTimeout(r.tm);r.tm=setTimeout(finish,1500)},wait=ms=>{clearTimeout(r.tm);r.tm=setTimeout(halt,ms)};r.halt=halt;
  r.lang=S.region;r.interimResults=true;r.maxAlternatives=5;r.continuous=!touch;
  const live=()=>rec===r;
- r.onstart=()=>{if(!live())return;setFails(0);$('live').textContent='Listening. I stop by myself when you finish.';wait(9000);if(S.keep)record(()=>rec===r&&busy)};
+ r.onstart=()=>{if(!live())return;setFails(0);clearTimeout(r.dog);worked=true;try{localStorage.setItem('spreek1ok','1')}catch{}$('live').textContent='Listening. I stop by myself when you finish.';wait(9000);if(S.keep)record(()=>rec===r&&busy)};
  r.onresult=e=>{if(!live())return;res=[];interim='';for(const x of e.results)x.isFinal?res.push([...x].map(a=>a.transcript)):interim+=x[0].transcript;
   const now=(res.map(x=>x[0]).join(' ')+' '+interim).trim();$('live').textContent=now;
   // Every word heard: stop almost at once. Otherwise stop after a short silence.
   if(!p.sit&&grade(p.nl,now).mark>=9.9){clearTimeout(r.tm);r.tm=setTimeout(finish,350)}else wait(p.sit?2600:(p.l??S.l)>2?2400:1900)};
  r.onerror=e=>{err=e.error};
- const finish=()=>{clearTimeout(r.tm);if(!live())return;rec=null;try{r.abort()}catch{}stopRec(false);button(false);
-  if(/not-allowed|service-not-allowed|audio-capture/.test(err))return noMic();
+ const finish=()=>{clearTimeout(r.tm);clearTimeout(r.dog);if(!live())return;rec=null;try{r.abort()}catch{}stopRec(false);button(false);
+  if(/not-allowed|audio-capture|aborted/.test(err)&&!res.length&&!interim)return worked?hiccup(again):noMic();
   const top=[...res.map(x=>x[0]),interim].join(' ').trim();
+  if(top)silent=0;else if(err!='network'&&err!='language-not-supported'&&++silent>1&&S.keep&&touch){silent=0;S.keep=$('keep').checked=false;local();$('live').textContent='I heard nothing twice, so I switched off “Record me”, which can block marking on phones. Tap Speak again.';return}
   if(!top){$('live').textContent=err=='network'?'The speech service didn’t answer. Check your connection and try again.':err=='language-not-supported'?'This browser can’t recognise that accent. Try the other one in Voice settings.':'I didn’t hear anything. Try again, a little closer to the microphone.';return}
   if(p.sit)return situation(p,top);
   const c=[top,...(res.length==1&&!interim?res[0]:[])];mark(p,c.sort((a,b)=>grade(p.nl,b).mark-grade(p.nl,a).mark)[0])};r.onend=finish;
  button(true);$('live').textContent='Starting the microphone. The first time, allow it when asked.';
- try{r.start()}catch{rec=null;button(false);noMic()}}
+ const go=()=>{if(!live())return;try{r.start()}catch{rec=null;r.over=true;button(false);return worked?hiccup(again):noMic()}
+  if(worked)r.dog=setTimeout(()=>{if(!live())return;rec=null;try{r.abort()}catch{}hiccup(again)},5000)};
+ // Start inside the tap whenever the microphone is free; some browsers insist on it.
+ if(prev&&!prev.over)before.then(go);else go()}
 function mark(p,heard){
  const g=grade(p.nl,heard),pass=LV[p.l??S.l].p,ok=g.mark>=pass;$('live').textContent='';$('result').hidden=false;shown=true;hideShow();
  $('mark').textContent=fm(g.mark);$('mark').className=ok?'good':g.mark>=pass-1.5?'near':'bad';$('mark').style.color=ok?'':g.mark>=pass-1.5?'':'var(--bad)';$('mark').style.textDecoration='none';
@@ -580,7 +591,7 @@ on('melody',()=>{stopAll();recordOnly()});on('fbGo',()=>feedback(cur()));on('fbH
 let kt;$('typedText').addEventListener('input',()=>{clearTimeout(kt);const p=cur(),v=$('typedText').value.trim();if(!v||!p||p.sit)return;const full=grade(p.nl,v).mark>=9.9;
  if(full||norm(v).length>=norm(p.nl).length)kt=setTimeout(()=>{if(cur()===p&&$('typedText').value.trim()===v)$('check').click()},full?500:2200)});
 on('listen',()=>{stopAll();say(cur().nl)});on('slow',()=>{stopAll();say(cur().nl,.5)});
-on('speak',()=>{if(!busy)return listen();if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
+on('speak',()=>{if(!busy)return listen();if(!rec&&!recorder){button(false);$('live').textContent='';return}if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
 on('next',()=>move(1));on('prev',()=>move(special?0:-1));
 on('check',()=>{const v=$('typedText').value.trim();clearTimeout(kt);if(v){stopAll();clearOut();dropClip();$('typedText').blur();if(cur().sit){situation(cur(),v,true);$('fb').scrollIntoView({block:'center'});return}mark(cur(),v);$('result').scrollIntoView({block:'center'})}else $('typedText').focus()});
 $('typedText').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();$('check').click()}});
