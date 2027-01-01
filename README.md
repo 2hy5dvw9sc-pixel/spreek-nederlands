@@ -1,0 +1,33 @@
+# Spreek Nederlands
+
+A Dutch speaking practice app in a single HTML file. Say a phrase, get a Dutch school mark out of 10, and see which words were missed.
+
+## Features
+
+- 120 phrases across five CEFR levels, A1 to C1, each matched to a Dutch exam
+- Speech marking, word by word, with sound tips. Listening stops by itself
+- Recording, playback and a melody check (pitch, speed, pauses)
+- 30 situations to answer in your own words, with example answers
+- Word of the day, level checks and a daily streak
+
+## Run it
+
+Serve the folder and open it in Chrome, Edge or Safari:
+
+```
+python3 -m http.server 8000
+```
+
+Then go to http://localhost:8000. The microphone needs `localhost` or an `https` address. Any static host works, including GitHub Pages.
+
+## Good to know
+
+- Speech recognition is the browser's own service, which may send audio to the browser's maker. Recordings stay in the page.
+- Progress is saved in the browser only.
+- Firefox can record and play back but can't mark speech.
+- Written feedback on situations works only when the page runs inside Claude. Elsewhere you compare with the example answer.
+- Marks show whether you were understood, not your accent. Phrases and pass marks are not official exam material.
+
+## Editing
+
+Phrases are in `DATA`, situations in `SIT` and words in `WORDS`, all in `index.html`. Progress is saved by position, so don't reorder or insert phrases or situations. The houses are drawn for 24 phrases per level.
