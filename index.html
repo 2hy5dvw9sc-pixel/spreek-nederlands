@@ -100,7 +100,7 @@ aside .word button{border-color:#1d0d00}
   <details><summary>Voice settings</summary>
    <div class="row"><label for="region">Accent</label><select id="region"><option value="nl-NL">Netherlands</option><option value="nl-BE">Belgium</option></select></div>
    <label class="tick"><input type="checkbox" id="keep"> Record me so I can play it back</label>
-   <p class="dim">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off and use “Check my melody” for playback and melody. Recordings stay on this page and disappear when you move on. Your browser's own speech service does the listening.</p></details>
+   <p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off and use “Check my melody” for playback and melody. Recordings stay on this page and disappear when you move on. Your browser's own speech service does the listening.</p></details>
  </div>
  <div id="report" hidden style="margin-top:16px"><h2 id="repT"></h2><p id="repP" style="margin:8px 0"></p><ul id="repL" style="padding-left:20px"></ul><button id="repX" type="button">Back to practice</button></div>
 </section>
@@ -436,13 +436,13 @@ function report(){const q=quiz,v=LV[q.l],a=Math.round(q.m.reduce((x,y)=>x+y,0)/q
 /* ---- Dutch voice ---- */
 const synth=window.speechSynthesis;let voices=[];const lv=()=>{voices=synth?.getVoices()||[]};lv();synth?.addEventListener?.('voiceschanged',lv);
 const note=t=>{$('voiceNote').textContent=t;$('voiceNote').hidden=!t};
-function say(text,rate=1){return new Promise(ok=>{note('');
+function say(text,rate=1){if(IOS&&eng)return idle(4000).then(()=>{eng=null;return say(text,rate)});return new Promise(ok=>{note('');
  const nl=voices.filter(v=>/^nl/i.test(v.lang)),v=nl.find(v=>v.lang.replace('_','-')===S.region)||nl[0];
- if(synth&&(v||!voices.length&&!ttsCap)){synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=S.region;if(v)u.voice=v;u.rate=rate<1?.6:.95;
+ if(synth&&(v||!voices.length&&!ttsCap)){hush();const u=new SpeechSynthesisUtterance(text);u.lang=S.region;if(v)u.voice=v;u.rate=rate<1?.6:.95;
   let heard=false;u.onstart=()=>heard=true;u.onend=ok;u.onerror=ok;synth.speak(u);setTimeout(()=>{if(!heard&&!synth.speaking){note('No Dutch voice answered on this device. Add a Dutch voice in your phone or computer’s text-to-speech settings.');ok()}},3000);return}
  if(ttsCap){ttsCap.speak(text,{language:'nl',rate:rate<1?.7:1}).then(ok,e=>{if(e?.code=='not_granted')ttsCap=null;if(e?.code!='stopped')note('The voice isn’t available right now.');ok()});return}
  note('This device has no Dutch voice. Add one in your phone or computer’s text-to-speech settings.');ok()})}
-function hush(){synth?.cancel();if(ttsCap?.active())ttsCap.stop().catch(()=>{})}
+function hush(){if(synth?.speaking||synth?.pending)synth.cancel();if(ttsCap?.active())ttsCap.stop().catch(()=>{})}
 
 /* ---- listening and recording ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let audio=null,recorder=null,endMic=()=>{};
@@ -527,6 +527,38 @@ Reply with only JSON: {"mark": number 1 to 10 on the Dutch school scale, "tone":
 function clearOut(){$('result').hidden=$('fb').hidden=$('tone').hidden=true;jn++}
 let jn=0;
 function clearMark(){$('mark').textContent='';$('words').innerHTML='';$('tips').innerHTML=''}
+/* iPhone and iPad. WebKit bug 321436: once a page cuts a session short with stop() or abort(), Safari hears
+   nothing for a minute or more, even after a reload. What works: a spoken phrase before each session, start()
+   when it ends, and never cutting the session. So we show the mark early but let the session end by itself. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+let eng=null,deaf=0,cueU=null;
+const idle=ms=>new Promise(ok=>{const t0=Date.now(),iv=setInterval(()=>{if(!eng||Date.now()-t0>ms){clearInterval(iv);ok(!eng)}},50)});
+const cue=()=>new Promise(ok=>{if(!synth)return ok();const u=cueU=new SpeechSynthesisUtterance('Jij bent aan de beurt');u.lang=S.region;const v=voices.find(v=>v.lang.replace('_','-')===S.region)||voices.find(v=>/^nl/i.test(v.lang));if(v)u.voice=v;
+ const t=setTimeout(ok,4000);u.onend=u.onerror=()=>{clearTimeout(t);ok()};synth.speak(u)});
+function stuck(code){$('typed').open=true;$('live').textContent=(navigator.standalone?'Listening is unreliable from a Home Screen icon. Open the page in Safari instead. ':'')+(/service/.test(code)?'Safari’s speech service is off. Turn on Dictation in your iPhone’s Keyboard settings. ':/not-allowed/.test(code)?'Allow the microphone for this site in Safari’s website settings. ':'Safari has stopped listening, a known iPhone fault. Close Safari fully (swipe it away in the app switcher) and open the page again, or wait a minute or two. ')+'Your keyboard’s microphone, below, still works.'+(code?' (Code: '+code+')':'')}
+async function listenIOS(p){
+ let res=[],interim='',err='';const s=rec={abort(){},halt:()=>finish()},live=()=>rec===s,wait=ms=>{clearTimeout(s.tm);s.tm=setTimeout(finish,ms)};
+ const finish=()=>{clearTimeout(s.tm);if(!live())return;rec=null;button(false);
+  if([...res.map(x=>x[0]),interim].join('').trim()){deaf=0;worked=true;setFails(0);try{localStorage.setItem('spreek1ok','1')}catch{}return deliver(p,res,interim,err)}
+  if(!worked&&/not-allowed/.test(err))return noMic();
+  if(err&&err!='no-speech'&&err!='network'||++deaf>1)return stuck(err=='no-speech'?'':err);deliver(p,res,interim,err)};
+ button(true);
+ if(eng){$('live').textContent='One moment, finishing the last one…';if(!await idle(9000)){if(live()){rec=null;button(false);stuck('')}return}if(!live())return}
+ $('live').textContent='Wait for the voice, then speak.';await cue();if(!live())return;
+ const r=eng=new SR();r.lang=S.region;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+ setTimeout(()=>{if(eng===r)eng=null},25000);
+ r.onstart=()=>{if(live())$('live').textContent='Now say it. I stop by myself when you finish.'};
+ r.onresult=e=>{if(!live())return;res=[];interim='';for(const x of e.results)x.isFinal?res.push([...x].map(a=>a.transcript)):interim+=x[0].transcript;
+  const now=(res.map(x=>x[0]).join(' ')+' '+interim).trim();$('live').textContent=now;
+  wait(!p.sit&&grade(p.nl,now).mark>=9.9?350:p.sit?2800:2200)};
+ r.onerror=e=>{err=e.error};r.onend=()=>{if(eng===r)eng=null;finish()};
+ wait(12000);try{r.start()}catch(e){eng=null;err=e.name;finish()}}
+function deliver(p,res,interim,err){
+  const top=[...res.map(x=>x[0]),interim].join(' ').trim();if(top)silent=0;
+  if(!top&&err!='network'&&err!='language-not-supported'&&++silent>1&&S.keep&&touch){silent=0;S.keep=$('keep').checked=false;local();$('live').textContent='I heard nothing twice, so I switched off “Record me”, which can block marking on phones. Tap Speak again.';return}
+  if(!top){$('live').textContent=err=='network'?'The speech service didn’t answer. Check your connection and try again.':err=='language-not-supported'?'This browser can’t recognise that accent. Try the other one in Voice settings.':'I didn’t hear anything. Try again, a little closer to the microphone.';return}
+  if(p.sit)return situation(p,top);
+  const c=[top,...(res.length==1&&!interim?res[0]:[])];mark(p,c.sort((a,b)=>grade(p.nl,b).mark-grade(p.nl,a).mark)[0])}
 // A browser allows one recognition at a time: let the last one end before starting another.
 let last=null;
 const settled=()=>new Promise(ok=>{if(!last||last.over)return ok();const t=setTimeout(ok,800);last.addEventListener?.('end',()=>{clearTimeout(t);ok()},{once:true})});
@@ -535,9 +567,10 @@ function hiccup(again){if(!again){$('live').textContent='The microphone was busy
  button(false);$('live').textContent='The microphone stopped responding. Tap Speak again. If that fails, reload the page and check that no other app or call is using it.'}
 function listen(again=false){
  if(blocked){stopAll();$('typedText').value='';$('typedText').focus();$('typedText').scrollIntoView({block:'center'});return}
- stopAll();clearOut();dropClip();freeAudio();if(S.keep)ctx();
+ stopAll();clearOut();dropClip();freeAudio();if(S.keep&&!IOS)ctx();
  if(!SR&&!cur().sit)return recordOnly();
  if(!SR){keyboardMode();$('live').textContent='This browser can’t turn speech into text. Use your keyboard below.';return}
+ if(IOS)return listenIOS(cur());
  const p=cur(),prev=last,before=settled(),r=rec=new SR();last=r;r.over=false;r.addEventListener?.('end',()=>{r.over=true});let res=[],interim='',err='',t0=0;
  // stop() can be slow or silent on phones, so finish ourselves if no end event follows.
  const halt=()=>{if(!live())return;try{r.stop()}catch{}clearTimeout(r.tm);r.tm=setTimeout(finish,1500)},wait=ms=>{clearTimeout(r.tm);r.tm=setTimeout(halt,ms)};r.halt=halt;
@@ -551,11 +584,7 @@ function listen(again=false){
  r.onerror=e=>{err=e.error};
  const finish=()=>{clearTimeout(r.tm);clearTimeout(r.dog);if(!live())return;rec=null;try{r.abort()}catch{}stopRec(false);button(false);
   if(/not-allowed|audio-capture|aborted/.test(err)&&!res.length&&!interim)return worked?hiccup(again):noMic();
-  const top=[...res.map(x=>x[0]),interim].join(' ').trim();
-  if(top)silent=0;else if(err!='network'&&err!='language-not-supported'&&++silent>1&&S.keep&&touch){silent=0;S.keep=$('keep').checked=false;local();$('live').textContent='I heard nothing twice, so I switched off “Record me”, which can block marking on phones. Tap Speak again.';return}
-  if(!top){$('live').textContent=err=='network'?'The speech service didn’t answer. Check your connection and try again.':err=='language-not-supported'?'This browser can’t recognise that accent. Try the other one in Voice settings.':'I didn’t hear anything. Try again, a little closer to the microphone.';return}
-  if(p.sit)return situation(p,top);
-  const c=[top,...(res.length==1&&!interim?res[0]:[])];mark(p,c.sort((a,b)=>grade(p.nl,b).mark-grade(p.nl,a).mark)[0])};r.onend=finish;
+  deliver(p,res,interim,err)};r.onend=finish;
  button(true);$('live').textContent='Starting the microphone. The first time, allow it when asked.';
  const go=()=>{if(!live())return;try{r.start()}catch{rec=null;r.over=true;button(false);return worked?hiccup(again):noMic()}
   if(worked)r.dog=setTimeout(()=>{if(!live())return;rec=null;try{r.abort()}catch{}hiccup(again)},5000)};
@@ -607,7 +636,7 @@ let today=dayOf();document.addEventListener('visibilitychange',()=>{if(document.
 
 /* ---- start ---- */
 function start(d){$('link').textContent=location.href.split('#')[0];if(d?.v){if(d.q)quiz={l:d.q.l,q:d.q.q.map(id=>P[d.q.l].find(p=>p.id===id)).filter(Boolean),i:d.q.i,m:d.q.m};if(d.w)special=WORDS.find(w=>w.id===d.w)||null}
- $('region').value=S.region;$('keep').checked=S.keep;word();all();if(fails>1)keyboardMode();else if(!SR)$('typed').open=true;if(d?.text){$('typedText').value=d.text;$('typed').open=true}}
+ $('region').value=S.region;if(IOS){S.keep=false;$('keep').disabled=true;$('keepNote').textContent='On iPhone, recording and marking can’t share the microphone. Use “Check my melody” to record and hear yourself. Your browser’s own speech service does the listening.'}$('keep').checked=S.keep;word();all();if(fails>1)keyboardMode();else if(!SR)$('typed').open=true;if(d?.text){$('typedText').value=d.text;$('typed').open=true}}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:1,text:$('typedText').value,w:special?.id,q:quiz&&{l:quiz.l,q:quiz.q.map(p=>p.id),i:quiz.i,m:quiz.m}}));
 hot?.ready?hot.ready(start):start(hot?.data);
