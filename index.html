@@ -637,7 +637,7 @@ function listen(again=false){
 function mark(p,heard,fit){
  const g=fit||grade(p.nl,heard),pass=LV[p.l??S.l].p,ok=g.mark>=pass;$('live').textContent='';$('result').hidden=false;shown=true;hideShow();
  $('mark').textContent=fm(g.mark);$('mark').className=ok?'good':g.mark>=pass-1.5?'near':'bad';$('mark').style.color=ok?'':g.mark>=pass-1.5?'':'var(--bad)';$('mark').style.textDecoration='none';
- $('verdict').textContent=g.mark>=9.5?'Uitstekend! Every word came through.':ok?'Goed gedaan! Clearly understood.':g.mark>=pass-1.5?'Bijna! Nearly there.':'Nog een keer. Listen, then try again.';
+ $('verdict').textContent=g.mark>=9.5?'Uitstekend! Every word came through.':ok?(Math.min(...g.w)>=.95?'Goed gedaan! Clearly understood.':'Goed gedaan! Most of it was clear.'):g.mark>=pass-1.5?'Bijna! Nearly there.':'Nog een keer. Listen, then try again.';
  $('heard').textContent=fit?(ok?'Checked word by word against your recording.':'Listen to your recording and the Dutch voice, then compare the marked words.'):'Heard: '+heard;
  const disp=p.nl.split(/\s+/);let k=0;const bad=[];
  $('words').innerHTML=disp.map(d=>{const c=norm(d).length,s=c?Math.min(...g.w.slice(k,k+c)):1;k+=c;const q=s>=.95?'good':s>0?'near':'miss';if(q!='good')bad.push(norm(d).join(''));return`<span class="${q}">${esc(d)}<span style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"> ${q=='good'?'':q=='near'?'(close)':'(missed)'}</span></span>`}).join('');
