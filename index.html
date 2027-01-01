@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Spreek Nederlands</title>
 <meta name="claude:search" content="A Dutch speaking practice app. Pick a level from A1 to C1, listen to a phrase, say it aloud and get a Dutch school mark out of 10 with word by word feedback, playback and sound tips. Includes role-play situations with feedback on politeness, a melody check that draws the pitch of the voice, a word of the day, an eight-phrase level check and progress tracking. Delft blue page with a row of canal houses whose windows light up as phrases are mastered. Also known as a language learning, pronunciation or phrasebook trainer.">
-<meta name="app-version" content="2027-01-01.11">
+<meta name="app-version" content="2027-01-01.12">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
 <style>
@@ -597,7 +597,7 @@ async function fit(enc,lang,text){const ids=id(['<|startoftranscript|>',lang,'<|
  const all=lp.flat();return{w:lp.map(a=>Math.exp(a.reduce((x,y)=>x+y,0)/a.length)),ll:all.reduce((x,y)=>x+y,0)/all.length}}
 async function check(pcm,text,en){const h=await listen(pcm);let lang=h.en>.93?'en':h.top>.93&&h.nl<.03?'other':'';if(!text)return{lang};
  const a=await fit(h.enc,'<|nl|>',text);let b=-99;if(en)b=(await fit(h.enc,'<|en|>',en)).ll;
- if(b>a.ll||h.en>.8&&h.nl<.05&&b>a.ll-1.5)lang='en';return{w:a.w,lang,en:h.en,nl:h.nl,a:a.ll,b}}
+ if(b>a.ll||h.en>.8&&h.nl<.05&&b>a.ll-1.5)lang=h.en>.2?'en':'other';return{w:a.w,lang,en:h.en,nl:h.nl,a:a.ll,b}}
 onmessage=async({data:d})=>{try{
  if(d.load){asr=await pipeline('automatic-speech-recognition','Xenova/whisper-'+d.load,{quantized:true,progress_callback:p=>p.status=='progress'&&postMessage({file:p.file,loaded:p.loaded})});postMessage({warm:1});await asr(new Float32Array(16000),{language:'dutch',task:'transcribe',max_new_tokens:4});postMessage({ready:1})}
  else if(d.text)postMessage({id:d.id,out:await check(d.pcm,d.text,d.en)});
@@ -628,7 +628,7 @@ function loadDev(){if(wk)return;S.dev=true;local();flag('spreek1load',String((+f
  wk.postMessage({load:S.hq?'small':'base'});offer()}
 async function pcm16(blob){const c=ctx(),b=await c.decodeAudioData(await blob.arrayBuffer()),o=new OfflineAudioContext(1,Math.ceil(b.duration*16000),16000),n=o.createBufferSource();n.buffer=b;n.connect(o.destination);n.start();return(await o.startRendering()).getChannelData(0)}
 // Cut-offs measured on native Dutch recordings: see README.
-function fitGrade(nl,ps,lang){if(lang)return{mark:1,w:norm(nl).map(()=>0),lang};const good=S.hq?.1:.05,c=ps.map(x=>x>=good?1:x>=good/5?.6:0),w=nl.split(/\s+/).flatMap((d,i)=>norm(d).map(()=>c[i]??0));return{mark:Math.round((1+9*w.reduce((a,b)=>a+b,0)/Math.max(1,w.length))*10)/10,w}}
+function fitGrade(nl,ps,lang,ll=0){if(lang)return{mark:1,w:norm(nl).map(()=>0),lang};const good=S.hq?.1:.05,c=ps.map(x=>x>=good?1:x>=good/5?.6:0),w=nl.split(/\s+/).flatMap((d,i)=>norm(d).map(()=>c[i]??0));return{mark:Math.min(ll<-3?4:10,Math.round((1+9*w.reduce((a,b)=>a+b,0)/Math.max(1,w.length))*10)/10),w}}
 async function listenDev(){if(!devReady){loadDev();$('live').textContent='The speech model is still loading. Speak will be ready in a moment.';return}
  ctx();button(true);$('live').textContent='Wait for “Speak now”…';const mine=jn,alive=()=>busy&&jn===mine;
  const end=()=>{if(alive()){stopRec(false);button(false)}};
@@ -637,7 +637,7 @@ async function listenDev(){if(!devReady){loadDev();$('live').textContent='The sp
   $('live').textContent='Marking what you said…';let text=null;
   try{const pcm=await pcm16(blob);if(pcm.length<4800)text='';else text=await new Promise(k=>{jobs[++job]=k;wk.postMessage({id:job,pcm,text:p.sit?'':p.nl.trim().replace(/\s+/g,' '),en:(p.en||'').replace(/\(.*?\)/g,'').trim().replace(/\s+/g,' ')},[pcm.buffer])})}catch{}
   if(!same())return;if(text?.lang&&p.sit){$('live').textContent=(text.lang=='en'?'That sounded like English.':'That didn’t sound like Dutch.')+' Answer in Dutch.';return}
-  if(text?.w){mark(p,'',fitGrade(p.nl,text.w,text.lang));melody(blob,p);return}
+  if(text?.w){mark(p,'',fitGrade(p.nl,text.w,text.lang,text.a));melody(blob,p);return}
   if(text===null){$('live').textContent='That recording couldn’t be marked. Tap Speak to try again.';return}
   deliver(p,[[text.replace(/\[.*?\]|\(.*?\)|\*.*?\*/g,' ').replace(/\s+/g,' ').trim()]],'','');if(same()){melody(blob,p);if(p.sit&&!S.hq)$('live').textContent='Misheard? For Situations, choose “On this device, best” in Voice settings.'}});
  if(ok){if(alive())speakNow()}
