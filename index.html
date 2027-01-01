@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Spreek Nederlands</title>
 <meta name="claude:search" content="A Dutch speaking practice app. Pick a level from A1 to C1, listen to a phrase, say it aloud and get a Dutch school mark out of 10 with word by word feedback, playback and sound tips. Includes role-play situations with feedback on politeness, a melody check that draws the pitch of the voice, a word of the day, an eight-phrase level check and progress tracking. Delft blue page with a row of canal houses whose windows light up as phrases are mastered. Also known as a language learning, pronunciation or phrasebook trainer.">
-<meta name="app-version" content="2027-01-01.9">
+<meta name="app-version" content="2027-01-01.10">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
 <style>
@@ -82,7 +82,7 @@ aside .word button{border-color:#1d0d00}
   <div class="row" style="justify-content:space-between"><span id="count" class="dim"></span>
    <div class="row" id="modes"><button id="mRead" type="button">Read aloud</button><button id="mMem" type="button">From memory</button></div></div>
   <div id="nl" lang="nl"></div><p id="en"></p><p id="example" lang="nl" hidden style="font-weight:700;font-size:19px;margin-top:10px"></p>
-  <div class="row" style="margin-top:14px"><button id="listen" type="button">Listen</button><button id="slow" type="button">Slowly</button><button id="melody" type="button">Check my melody</button><button id="reveal" type="button">Show the Dutch</button></div>
+  <div class="row" style="margin-top:14px"><button id="listen" type="button">Listen</button><button id="slow" type="button">Slowly</button><button id="reveal" type="button">Show the Dutch</button></div>
   <p id="voiceNote" class="dim" hidden></p>
   <button id="speak" type="button">Speak</button>
   <div id="live" role="status"></div>
@@ -102,7 +102,7 @@ aside .word button{border-color:#1d0d00}
    <div class="row"><label for="region">Accent</label><select id="region"><option value="nl-NL">Netherlands</option><option value="nl-BE">Belgium</option></select></div>
    <div class="row" style="margin-top:10px" id="engRow"><label for="engine">Listening</label><select id="engine"><option value="web">Browser</option><option value="dev">On this device (90 MB)</option><option value="hq">On this device, best (260 MB)</option></select></div>
    <label class="tick"><input type="checkbox" id="keep"> Record me so I can play it back</label>
-   <p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off and use “Check my melody” for playback and melody. Recordings stay on this page and disappear when you move on. “Browser” uses your browser's own speech service. “On this device” keeps your voice on your device.</p></details>
+   <p class="dim" id="keepNote">On some phones, recording and marking can't share the microphone. If marking hears nothing, switch this off, or choose “On this device” to have both. Recordings stay on this page and disappear when you move on. “Browser” uses your browser's own speech service. “On this device” keeps your voice on your device.</p></details>
  </div>
  <div id="report" hidden style="margin-top:16px"><h2 id="repT"></h2><p id="repP" style="margin:8px 0"></p><ul id="repL" style="padding-left:20px"></ul><button id="repX" type="button">Back to practice</button></div>
 </section>
@@ -442,7 +442,7 @@ function card(){
  $('mRead').setAttribute('aria-pressed',!S.mem);$('mMem').setAttribute('aria-pressed',S.mem);
  hideShow();$('en').textContent=sit?p.task+' Use “'+p.reg+'”.':p.en;
  $('prev').disabled=!!quiz;$('prev').textContent=special?'Back to phrases':'Previous';$('next').textContent=sit?'Next situation':quiz?(quiz.i==quiz.q.length-1?'Finish':'Next'):'Next phrase'}
-function hideShow(){const p=cur();$('melody').hidden=blocked||p.sit||S.mem&&!shown;
+function hideShow(){const p=cur();
  if(p.sit){$('nl').textContent=p.sc;$('nl').lang='en';$('nl').className='';$('nl').style.fontSize='24px';$('reveal').hidden=false;$('reveal').textContent=shown?'Hear the example':'Show an example answer';$('listen').hidden=$('slow').hidden=true;$('example').hidden=!shown;$('example').textContent=p.ex;return}
  $('example').hidden=true;$('nl').lang='nl';$('nl').style.fontSize='';$('reveal').textContent='Show the Dutch';const hid=S.mem&&!shown;$('nl').textContent=hid?'Say it in Dutch':cur().nl;$('nl').classList.toggle('dim',hid);$('reveal').hidden=!hid;$('listen').hidden=$('slow').hidden=hid}
 function all(){street();list();card()}
@@ -469,7 +469,7 @@ function dropClip(){audio?.pause();audio=null;if(clip)URL.revokeObjectURL(clip);
 let hearing=false;
 function button(on,live=false){busy=on;hearing=on&&live;const b=$('speak');b.classList.toggle('on',hearing);b.classList.toggle('wait',on&&!live);$('live').classList.toggle('now',hearing);b.textContent=hearing?'Stop':on?'Wait…':wk&&!devReady?'Getting ready…':'Speak'}
 function speakNow(){if(hearing)return;button(true,true);$('live').textContent='Speak now'}
-function micBlocked(why){blocked=true;$('browser').hidden=false;$('melody').hidden=true;button(false);$('live').textContent=why||'The microphone is blocked here.'}
+function micBlocked(why){blocked=true;$('browser').hidden=false;button(false);$('live').textContent=why||'The microphone is blocked here.'}
 let actx=null;const ctx=()=>{try{actx??=new(window.AudioContext||window.webkitAudioContext)();actx.resume?.().catch(()=>{})}catch{}return actx};
 const freeAudio=()=>{const c=actx;actx=null;c?.close?.().catch(()=>{})};
 // quiet: called once the speaker has talked and then fallen silent (or after 20 s).
@@ -690,7 +690,7 @@ on('list',e=>{const b=e.target.closest('[data-i]');if(!b)return;stopAll();quiz=s
 on('mRead',()=>{S.mem=false;local();stopAll();shown=false;card()});on('mMem',()=>{S.mem=true;local();stopAll();shown=false;card()});
 on('reveal',()=>{const p=cur();if(p.sit&&shown){stopAll();say(p.ex)}shown=true;hideShow()});
 const ex=v=>{stopAll();quiz=special=null;S.sit=v;S.i=0;shown=false;local();card();list()};on('xPh',()=>ex(false));on('xSit',()=>ex(true));
-on('melody',()=>{stopAll();recordOnly()});on('fbGo',()=>feedback(cur()));on('fbHear',()=>{stopAll();say(better.nl)});on('fbSay',()=>{stopAll();special=better;shown=false;card();$('card').scrollIntoView({block:'start'})});
+on('fbGo',()=>feedback(cur()));on('fbHear',()=>{stopAll();say(better.nl)});on('fbSay',()=>{stopAll();special=better;shown=false;card();$('card').scrollIntoView({block:'start'})});
 on('listen',()=>{stopAll();say(cur().nl)});on('slow',()=>{stopAll();say(cur().nl,.5)});
 on('speak',()=>{if(!busy)return listen();if(!hearing){stopAll();jn++;$('live').textContent='';return}if(!rec&&!recorder){button(false);$('live').textContent='';return}if(rec)rec.halt();else{stopRec(false);button(false);$('live').textContent=''}});
 on('next',()=>move(1));on('prev',()=>move(special?0:-1));
