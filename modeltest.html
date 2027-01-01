@@ -1,0 +1,26 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Temporary model test</title><pre id="o" style="white-space:pre-wrap">starting</pre>
+<script type="module">
+import{pipeline,env,Tensor}from'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
+const log=t=>document.getElementById('o').textContent+='\n'+t,Q=new URLSearchParams(location.search),N=+(Q.get('n')||10),f2=x=>x.toFixed(3);
+const get=async(c,off)=>(await(await fetch(`https://datasets-server.huggingface.co/rows?dataset=google/fleurs&config=${c}&split=test&offset=${off}&length=100`)).json()).rows.map(r=>({id:r.row.id,t:r.row.raw_transcription,u:r.row.audio[0].src}));
+try{
+ const nl=[...await get('nl_nl',0),...await get('nl_nl',100)],en=[...await get('en_us',0),...await get('en_us',100),...await get('en_us',200)];
+ const seen={},pairs=[];for(const a of nl){const b=en.find(x=>x.id===a.id);if(b&&!seen[a.id]){seen[a.id]=1;pairs.push([a,b])}}
+ pairs.sort((x,y)=>x[0].t.length-y[0].t.length);pairs.length=Math.min(N,pairs.length);log('pairs '+pairs.length);
+ const ac=new AudioContext({sampleRate:16000}),pcm=async u=>(await ac.decodeAudioData(await(await fetch(u)).arrayBuffer())).getChannelData(0).slice();
+ const asr=await pipeline('automatic-speech-recognition','Xenova/whisper-'+(Q.get('m')||'base'),{quantized:true}),tk=asr.tokenizer,tid=a=>tk.model.convert_tokens_to_ids(a);
+ const T=ids=>new Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]);
+ let first=1;const lids=tid(['<|en|>','<|nl|>','<|de|>','<|af|>']),L0=lids[0];
+ const run=async(x,encs,ids)=>{const o=await asr.model(encs.e?{encoder_outputs:encs.e,decoder_input_ids:T(ids)}:{input_features:x,decoder_input_ids:T(ids)});if(first){first=0;log('keys '+Object.keys(o))}if(o.encoder_outputs)encs.e=o.encoder_outputs;return o.logits};
+ const force=async(x,encs,lang,text)=>{const ids=tid(['<|startoftranscript|>',lang,'<|transcribe|>','<|notimestamps|>']),n=ids.length,own=[],ws=text.split(/\s+/);ws.forEach((w,i)=>{for(const k of tk.encode(' '+w,null,{add_special_tokens:false})){ids.push(k);own.push(i)}});
+  const g=await run(x,encs,ids),V=g.dims[2],d=g.data,lp=ws.map(()=>[]);own.forEach((w,k)=>{const p=(n-1+k)*V;let m=-1e9,z=0;for(let i=0;i<V;i++)m=Math.max(m,d[p+i]);for(let i=0;i<V;i++)z+=Math.exp(d[p+i]-m);lp[w].push(d[p+ids[n+k]]-m-Math.log(z))});
+  return{w:lp.map(a=>Math.exp(a.reduce((x,y)=>x+y,0)/a.length)),ll:lp.flat().reduce((a,b)=>a+b,0)/lp.flat().length}};
+ const lid=async(x,encs)=>{const g=await run(x,encs,tid(['<|startoftranscript|>'])),d=g.data;let m=-1e9,z=0;for(let i=0;i<99;i++)m=Math.max(m,d[L0+i]);for(let i=0;i<99;i++)z+=Math.exp(d[L0+i]-m);return lids.map(k=>Math.exp(d[k]-m)/z)};
+ const S={nl:[],en:[]};
+ for(const[a,b]of pairs)for(const[k,r]of[['nl',a],['en',b]]){const x=await pcm(r.u),{input_features}=await asr.processor(x),e={},t=performance.now(),l=await lid(input_features,e),t1=performance.now(),A=await force(input_features,e,'<|nl|>',a.t),B=await force(input_features,e,'<|en|>',b.t),t2=performance.now();
+  // speech starts after a lead-in: take a 2 s window from the first loud sample
+  let s=0;const pk=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);while(s<x.length&&Math.abs(x[s])<pk*.15)s++;const y=x.slice(Math.max(0,s-1600),s+32000),c=await lid((await asr.processor(y)).input_features,{});
+  S[k].push({l,c,A,B});log(`${k} audio: lang en ${f2(l[0])} nl ${f2(l[1])} de ${f2(l[2])} af ${f2(l[3])} | 2s en ${f2(c[0])} nl ${f2(c[1])} de ${f2(c[2])} af ${f2(c[3])} | fits Dutch text ${f2(A.ll)} (${Math.round(100*A.w.filter(v=>v>.05).length/A.w.length)}% words pass), English text ${f2(B.ll)} | ${((t1-t)/1e3).toFixed(1)}s then ${((t2-t1)/1e3).toFixed(1)}s`)}
+ log('ALL DONE')}catch(e){log('ERROR '+(e.stack||e)+' ALL DONE')}
+</script>
